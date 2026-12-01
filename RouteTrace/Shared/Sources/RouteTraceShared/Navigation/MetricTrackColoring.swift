@@ -1,0 +1,147 @@
+import Foundation
+
+/// What a recorded track can be colored by on the map.
+public enum TrackColorMetric: String, CaseIterable, Codable, Sendable, Identifiable {
+    case heartRateZones
+    case speed
+    case elevation
+    case plain
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .heartRateZones: "Heart Rate"
+        case .speed: "Speed"
+        case .elevation: "Elevation"
+        case .plain: "Plain"
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .heartRateZones: "heart.fill"
+        case .speed: "speedometer"
+        case .elevation: "mountain.2.fill"
+        case .plain: "line.diagonal"
+        }
+    }
+}
+
+/// A run of track points that share one color level, or a dashed connector across a gap.
+public struct LeveledTrackSegment: Sendable, Hashable {
+    public let coordinates: [GeoCoordinate]
+    /// 0 (lowest) up to `levelCount - 1` (highest); nil for gap connectors.
+    public let level: Int?
+
+    public var isGapConnector: Bool { level == nil }
+}
+
+/// The track split into color levels, and the value range the levels span.
+public struct LeveledTrack: Sendable {
+    public let segments: [LeveledTrackSegment]
+    public let levelCount: Int
+    /// The value at level 0 and at the top level, in base units (m/s or metres).
+    public let range: ClosedRange<Double>
+}
+
+/// Colors a track by speed or elevation, the way workout apps paint pace onto a route.
+///
+/// Values are smoothed so GPS noise doesn't flicker the line, and the scale spans the 5th to
+/// 95th percentile so a single spike (a car ride, a bad altitude fix) doesn't flatten the rest.
+public enum MetricTrackSegmenter {
+    public static let defaultLevelCount = 8
+
+    public static func track(
+        from trackPoints: [TrackPoint],
+        metric: TrackColorMetric,
+        levelCount: Int = defaultLevelCount,
+        smoothingWindow: Int = 9
+    ) -> LeveledTrack? {
+        guard metric == .speed || metric == .elevation, trackPoints.count >= 2, levelCount >= 2 else { return nil }
+
+        let runs = TrackSegmentSplitter.continuousSegments(from: trackPoints).filter { $0.count >= 2 }
+        let valuesPerRun = runs.map { smoothed(values(for: $0, metric: metric), window: smoothingWindow) }
+        let all = valuesPerRun.flatMap { $0.compactMap { $0 } }.sorted()
+        guard all.count >= 2 else { return nil }
+
+        let low = all[Int(Double(all.count - 1) * 0.05)]
+        let high = all[Int(Double(all.count - 1) * 0.95)]
+        let minimumSpan = metric == .speed ? 0.3 : 5
+        guard high - low >= minimumSpan else { return nil }
+
+        func level(_ value: Double?) -> Int? {
+            guard let value else { return nil }
+            let fraction = min(1, max(0, (value - low) / (high - low)))
+            return min(levelCount - 1, Int(fraction * Double(levelCount)))
+        }
+
+        var segments: [LeveledTrackSegment] = []
+        for (runIndex, run) in runs.enumerated() {
+            let levels = valuesPerRun[runIndex].map(level)
+            // Points without a value take the nearest known level.
+            let filled = forwardBackwardFilled(levels) ?? Array(repeating: 0, count: run.count)
+
+            var current: [GeoCoordinate] = [run[0].coordinate]
+            var currentLevel = filled[0]
+            for index in 1..<run.count {
+                // Each step takes the color of the point it ends at.
+                if filled[index] != currentLevel, current.count >= 2 {
+                    segments.append(LeveledTrackSegment(coordinates: current, level: currentLevel))
+                    current = [current[current.count - 1]]
+                }
+                currentLevel = filled[index]
+                current.append(run[index].coordinate)
+            }
+            if current.count >= 2 {
+                segments.append(LeveledTrackSegment(coordinates: current, level: currentLevel))
+            }
+
+            if runIndex < runs.count - 1, let last = run.last, let next = runs[runIndex + 1].first {
+                segments.append(LeveledTrackSegment(coordinates: [last.coordinate, next.coordinate], level: nil))
+            }
+        }
+        return LeveledTrack(segments: segments, levelCount: levelCount, range: low...high)
+    }
+
+    private static func values(for run: [TrackPoint], metric: TrackColorMetric) -> [Double?] {
+        switch metric {
+        case .elevation:
+            return run.map(\.altitudeMeters)
+        case .speed:
+            return run.indices.map { index in
+                if let reported = run[index].speedMetersPerSecond, reported >= 0, reported.isFinite {
+                    return reported
+                }
+                guard index > 0 else { return nil }
+                let dt = run[index].timestamp.timeIntervalSince(run[index - 1].timestamp)
+                guard dt > 0 else { return nil }
+                return MapMath.haversineMeters(from: run[index - 1].coordinate, to: run[index].coordinate) / dt
+            }
+        case .heartRateZones, .plain:
+            return run.map { _ in nil }
+        }
+    }
+
+    /// Centered moving average over the known values.
+    static func smoothed(_ values: [Double?], window: Int) -> [Double?] {
+        guard window > 1 else { return values }
+        let half = window / 2
+        return values.indices.map { index in
+            guard values[index] != nil else { return nil }
+            let lower = max(0, index - half)
+            let upper = min(values.count - 1, index + half)
+            let known = values[lower...upper].compactMap { $0 }
+            return known.isEmpty ? nil : known.reduce(0, +) / Double(known.count)
+        }
+    }
+
+    private static func forwardBackwardFilled(_ levels: [Int?]) -> [Int]? {
+        guard let firstKnown = levels.first(where: { $0 != nil }) ?? nil else { return nil }
+        var last = firstKnown
+        return levels.map { level in
+            if let level { last = level }
+            return last
+        }
+    }
+}
