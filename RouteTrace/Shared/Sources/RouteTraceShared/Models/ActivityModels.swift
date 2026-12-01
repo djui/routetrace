@@ -78,6 +78,8 @@ public struct ActivityRecording: Codable, Sendable, Identifiable {
     /// Time in heart-rate zones (and power zones on a bike with a power meter), from HealthKit on
     /// watchOS 27 and later.
     public var workoutZones: [WorkoutZones]?
+    /// Whether the route was followed end to start. `nil` in recordings from older versions.
+    public var isReversed: Bool?
 
     public var isActive: Bool { endedAt == nil }
 
@@ -104,7 +106,8 @@ public struct ActivityRecording: Codable, Sendable, Identifiable {
         elevationGainMeters: Double? = nil,
         averageHeartRateBPM: Double? = nil,
         plannedRoutePoints: [RoutePoint]? = nil,
-        workoutZones: [WorkoutZones]? = nil
+        workoutZones: [WorkoutZones]? = nil,
+        isReversed: Bool? = nil
     ) {
         self.id = id
         self.routeId = routeId
@@ -121,6 +124,7 @@ public struct ActivityRecording: Codable, Sendable, Identifiable {
         self.averageHeartRateBPM = averageHeartRateBPM
         self.plannedRoutePoints = plannedRoutePoints
         self.workoutZones = workoutZones
+        self.isReversed = isReversed
     }
 
     /// Planned route points for the map overlay.

@@ -39,6 +39,7 @@ struct RouteDetailView: View {
                 watchCard
                 #endif
                 offlineMapCard
+                RouteActivitiesCard(routeID: route.id)
                 if let warning = routePackage?.navigationWarning {
                     Label(warning, systemImage: "exclamationmark.triangle.fill")
                         .font(.subheadline)
@@ -430,5 +431,83 @@ struct RouteDetailView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+/// Activities recorded on this route, newest first, each opening its result.
+private struct RouteActivitiesCard: View {
+    @EnvironmentObject private var routeStore: RouteStore
+    @Query private var activities: [ActivityEntity]
+
+    private static let visibleLimit = 5
+    @State private var showsAll = false
+
+    init(routeID: UUID) {
+        _activities = Query(
+            filter: #Predicate<ActivityEntity> { $0.routeId == routeID },
+            sort: \.startedAt,
+            order: .reverse
+        )
+    }
+
+    var body: some View {
+        if !activities.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                CardHeader(
+                    title: "Activities",
+                    systemImage: "figure.run",
+                    trailing: "\(activities.count)"
+                )
+                ForEach(showsAll ? activities : Array(activities.prefix(Self.visibleLimit))) { activity in
+                    NavigationLink {
+                        ActivityResultView(activity: activity)
+                    } label: {
+                        row(for: activity)
+                    }
+                    .buttonStyle(.plain)
+                    if activity.id != activities.last?.id {
+                        Divider()
+                    }
+                }
+                if activities.count > Self.visibleLimit, !showsAll {
+                    Button("Show All \(activities.count)") { showsAll = true }
+                        .font(.subheadline.weight(.semibold))
+                }
+            }
+            .card()
+        }
+    }
+
+    private func row(for activity: ActivityEntity) -> some View {
+        let summary = routeStore.summary(for: activity)
+        return HStack(spacing: 12) {
+            Image(systemName: activity.activityKind.systemImage)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(activity.activityKind.tint)
+                .frame(width: 32, height: 32)
+                .background(activity.activityKind.tint.opacity(0.14), in: Circle())
+            VStack(alignment: .leading, spacing: 2) {
+                Text(activity.displayTitle)
+                    .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
+                Text(activity.startedAt.formatted(date: .abbreviated, time: .shortened))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                Text(RouteFormatting.distance(summary.distanceMeters))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(MetricPalette.distance)
+                Text(RouteFormatting.duration(summary.movingSeconds))
+                    .font(.caption)
+                    .foregroundStyle(MetricPalette.activeTime)
+            }
+            .monospacedDigit()
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.tertiary)
+        }
+        .contentShape(Rectangle())
     }
 }

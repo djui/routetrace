@@ -225,6 +225,7 @@ extension ActivityKind {
     public var maximumPlausibleSpeedMetersPerSecond: Double {
         switch self {
         case .running, .trailRunning: 8
+        case .hiking: 4
         case .gravelCycling: 18
         case .roadCycling: 25
         }

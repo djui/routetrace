@@ -323,6 +323,8 @@ final class WorkoutService: NSObject {
         switch kind {
         case .running, .trailRunning:
             return .running
+        case .hiking:
+            return .hiking
         case .roadCycling, .gravelCycling:
             return .cycling
         }

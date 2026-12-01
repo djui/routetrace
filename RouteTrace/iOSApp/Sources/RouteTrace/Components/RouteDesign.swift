@@ -338,6 +338,7 @@ extension ActivityKind {
         switch self {
         case .running: .orange
         case .trailRunning: .brown
+        case .hiking: .green
         case .roadCycling: .indigo
         case .gravelCycling: .teal
         }
@@ -405,5 +406,54 @@ extension OfflinePackStatus {
         case .partial: .orange
         case .ready: .blue
         }
+    }
+}
+
+// MARK: - Activity metrics
+
+/// Metric colors in the spirit of Apple Fitness: one hue per kind of figure, so numbers can be
+/// told apart at a glance. Apple's neon tones only work on black, so each has a deeper light-mode
+/// variant that keeps contrast on a white card.
+enum MetricPalette {
+    static let time = adaptive(light: UIColor(red: 0.80, green: 0.55, blue: 0.00, alpha: 1), dark: .systemYellow)
+    static let activeTime = adaptive(light: UIColor(red: 0.20, green: 0.60, blue: 0.10, alpha: 1), dark: UIColor(red: 0.65, green: 1.00, blue: 0.10, alpha: 1))
+    static let distance = adaptive(light: .systemBlue, dark: .systemCyan)
+    static let pace = adaptive(light: .systemTeal, dark: UIColor(red: 0.35, green: 0.95, blue: 0.90, alpha: 1))
+    static let elevation = adaptive(light: .systemGreen, dark: UIColor(red: 0.65, green: 1.00, blue: 0.10, alpha: 1))
+    static let heartRate = adaptive(light: .systemRed, dark: UIColor(red: 1.00, green: 0.25, blue: 0.35, alpha: 1))
+    static let detours = adaptive(light: .systemOrange, dark: .systemOrange)
+
+    private static func adaptive(light: UIColor, dark: UIColor) -> Color {
+        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? dark : light })
+    }
+}
+
+/// A Fitness-style figure: a plain label above a large colored value.
+struct FitnessMetric: View {
+    let title: String
+    let value: String
+    var unit: String?
+    let tint: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.subheadline)
+                .foregroundStyle(.primary)
+            HStack(alignment: .firstTextBaseline, spacing: 2) {
+                Text(value)
+                    .font(.system(.title, design: .rounded, weight: .semibold))
+                if let unit {
+                    Text(unit.uppercased())
+                        .font(.system(.title3, design: .rounded, weight: .semibold))
+                }
+            }
+            .foregroundStyle(tint)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
     }
 }

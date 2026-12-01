@@ -28,6 +28,10 @@ struct WatchActivityDetailView: View {
                         stat("Distance", RouteFormatting.distance(summary.distanceMeters))
                     }
                     GridRow {
+                        stat("Active", RouteFormatting.duration(MovingTime.seconds(in: activity.trackPoints, activity: activity.activityKind)), tint: .green)
+                        stat("Total", RouteFormatting.duration((activity.endedAt ?? Date()).timeIntervalSince(activity.startedAt)))
+                    }
+                    GridRow {
                         stat(speedMode.averageLabel, RouteFormatting.speedOrPace(summary.averageSpeedMetersPerSecond, mode: speedMode))
                         stat("Climbed", RouteFormatting.elevation(summary.elevationGainMeters ?? 0))
                     }

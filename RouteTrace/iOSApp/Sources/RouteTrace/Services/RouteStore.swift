@@ -10,6 +10,10 @@ import RouteTraceShared
 struct ActivitySummary: Sendable {
     let distanceMeters: Double
     let elapsedSeconds: TimeInterval
+    /// Time spent moving, without pauses or standing still.
+    let movingSeconds: TimeInterval
+    /// Wall-clock time from start to finish, pauses included.
+    let totalSeconds: TimeInterval
     let elevationGainMeters: Double?
     let averageSpeedMetersPerSecond: Double?
     let averageHeartRateBPM: Double?
@@ -425,6 +429,12 @@ final class RouteStore: ObservableObject {
         let summary = ActivitySummary(
             distanceMeters: distance > 0 ? distance : recording.totalDistanceMeters,
             elapsedSeconds: recording.elapsedSeconds,
+            movingSeconds: MovingTime.seconds(in: recording.trackPoints, activity: recording.activityKind),
+            totalSeconds: max(
+                recording.elapsedSeconds,
+                (recording.endedAt ?? recording.trackPoints.last?.timestamp ?? recording.startedAt)
+                    .timeIntervalSince(recording.startedAt)
+            ),
             elevationGainMeters: ActivityTrackStatistics.elevationGainMeters(
                 from: recording.trackPoints,
                 fallback: recording.elevationGainMeters
