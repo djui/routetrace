@@ -9,6 +9,12 @@ struct RouteMapPreview: View {
     private let trackSegments: [TrackSegment]
     private let trackZones: WorkoutZones?
     private let zoneSegments: [ZonedTrackSegment]
+    /// The track split into speed or elevation levels, when coloring by one of those.
+    private let leveledTrack: LeveledTrack?
+    private let trackColorMetric: TrackColorMetric
+    /// Start and finish of what was actually recorded, or of the planned route without a track.
+    private let startCoordinate: CLLocationCoordinate2D?
+    private let finishCoordinate: CLLocationCoordinate2D?
     private let allCoordinates: [CLLocationCoordinate2D]
     private let isLoop: Bool
 
@@ -26,6 +32,7 @@ struct RouteMapPreview: View {
         routePoints: [RoutePoint],
         trackPoints: [TrackPoint] = [],
         trackZones: WorkoutZones? = nil,
+        trackColoring: TrackColorMetric = .heartRateZones,
         routeColor: Color = RouteDesign.routeColor,
         trackColor: Color = RouteDesign.trackColor,
         interactive: Bool = false,
@@ -35,17 +42,31 @@ struct RouteMapPreview: View {
         routeCoordinates = routePoints.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
         trackSegments = trackPoints.count >= 2 ? TrackSegmentSplitter.segments(from: trackPoints) : []
         self.trackZones = trackZones
-        if let trackZones, trackPoints.count >= 2 {
+        trackColorMetric = trackColoring
+        leveledTrack = MetricTrackSegmenter.track(from: trackPoints, metric: trackColoring)
+        if trackColoring == .heartRateZones, let trackZones, trackPoints.count >= 2 {
             zoneSegments = ZonedTrackSegmenter.segments(from: trackPoints, zones: trackZones)
         } else {
             zoneSegments = []
         }
         allCoordinates = routeCoordinates
             + trackPoints.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
-        if let first = routePoints.first, let last = routePoints.last, routePoints.count > 1 {
-            isLoop = MapMath.haversineMeters(from: first.coordinate, to: last.coordinate) < 60
+        // An activity's markers show where it really started and stopped.
+        let ends: (GeoCoordinate, GeoCoordinate)? = if trackPoints.count >= 2, let first = trackPoints.first, let last = trackPoints.last {
+            (first.coordinate, last.coordinate)
+        } else if routePoints.count >= 2, let first = routePoints.first, let last = routePoints.last {
+            (first.coordinate, last.coordinate)
+        } else {
+            nil
+        }
+        if let (first, last) = ends {
+            isLoop = MapMath.haversineMeters(from: first, to: last) < 60
+            startCoordinate = CLLocationCoordinate2D(latitude: first.latitude, longitude: first.longitude)
+            finishCoordinate = CLLocationCoordinate2D(latitude: last.latitude, longitude: last.longitude)
         } else {
             isLoop = false
+            startCoordinate = routeCoordinates.first
+            finishCoordinate = nil
         }
         self.routeColor = routeColor
         self.trackColor = trackColor
@@ -58,12 +79,29 @@ struct RouteMapPreview: View {
         Map(position: $cameraPosition, interactionModes: interactive ? .all : [], scope: mapScope) {
             if routeCoordinates.count >= 2 {
                 MapPolyline(coordinates: routeCoordinates)
-                    .stroke(.white.opacity(0.9), style: StrokeStyle(lineWidth: 7, lineCap: .round, lineJoin: .round))
+                    .stroke(.white.opacity(0.9), style: StrokeStyle(lineWidth: Self.routeCasingWidth, lineCap: .round, lineJoin: .round))
                 MapPolyline(coordinates: routeCoordinates)
-                    .stroke(routeColor, style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
+                    .stroke(routeColor, style: StrokeStyle(lineWidth: Self.routeWidth, lineCap: .round, lineJoin: .round))
             }
 
-            if zoneSegments.isEmpty {
+            if let leveledTrack {
+                trackCasing
+                ForEach(Array(leveledTrack.segments.enumerated()), id: \.offset) { _, segment in
+                    let coordinates = segment.coordinates.map {
+                        CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
+                    }
+                    if let level = segment.level {
+                        MapPolyline(coordinates: coordinates)
+                            .stroke(
+                                TrackLevelPalette.color(level: level, of: leveledTrack.levelCount, metric: trackColorMetric),
+                                style: StrokeStyle(lineWidth: Self.trackWidth, lineCap: .round, lineJoin: .round)
+                            )
+                    } else {
+                        MapPolyline(coordinates: coordinates)
+                            .stroke(Color.secondary.opacity(0.7), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 5]))
+                    }
+                }
+            } else if zoneSegments.isEmpty {
                 ForEach(Array(trackSegments.enumerated()), id: \.offset) { _, segment in
                     let coordinates = segment.coordinates.map {
                         CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
@@ -73,19 +111,11 @@ struct RouteMapPreview: View {
                             .stroke(Color.secondary.opacity(0.7), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 5]))
                     } else {
                         MapPolyline(coordinates: coordinates)
-                            .stroke(trackColor, style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+                            .stroke(trackColor, style: StrokeStyle(lineWidth: Self.trackWidth, lineCap: .round, lineJoin: .round))
                     }
                 }
             } else {
-                // A light casing keeps the blue easy zone apart from the blue planned route.
-                ForEach(Array(trackSegments.enumerated()), id: \.offset) { _, segment in
-                    if !segment.isGapConnector {
-                        MapPolyline(coordinates: segment.coordinates.map {
-                            CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
-                        })
-                        .stroke(.white.opacity(0.9), style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
-                    }
-                }
+                trackCasing
                 ForEach(Array(zoneSegments.enumerated()), id: \.offset) { _, segment in
                     let coordinates = segment.coordinates.map {
                         CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
@@ -95,19 +125,19 @@ struct RouteMapPreview: View {
                             .stroke(Color.secondary.opacity(0.7), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [2, 5]))
                     } else {
                         MapPolyline(coordinates: coordinates)
-                            .stroke(zoneColor(for: segment), style: StrokeStyle(lineWidth: 3.5, lineCap: .round, lineJoin: .round))
+                            .stroke(zoneColor(for: segment), style: StrokeStyle(lineWidth: Self.trackWidth, lineCap: .round, lineJoin: .round))
                     }
                 }
             }
 
-            if let start = routeCoordinates.first {
+            if let start = startCoordinate {
                 Annotation(isLoop ? "Start & Finish" : "Start", coordinate: start, anchor: .center) {
                     EndpointMarker(kind: isLoop ? .loop : .start)
                 }
                 .annotationTitles(.hidden)
             }
 
-            if !isLoop, let finish = routeCoordinates.last, routeCoordinates.count > 1 {
+            if !isLoop, let finish = finishCoordinate {
                 Annotation("Finish", coordinate: finish, anchor: .center) {
                     EndpointMarker(kind: .finish)
                 }
@@ -118,6 +148,24 @@ struct RouteMapPreview: View {
         .mapControlVisibility(interactive ? .automatic : .hidden)
         .onAppear(perform: frameContent)
         .onChange(of: allCoordinates.count) { _, _ in frameContent() }
+    }
+
+    private static let routeWidth: CGFloat = 3
+    private static let routeCasingWidth: CGFloat = 5
+    private static let trackWidth: CGFloat = 3
+    private static let trackCasingWidth: CGFloat = 4.5
+
+    /// A thin light casing under multi-colored tracks keeps them apart from the blue route.
+    @MapContentBuilder
+    private var trackCasing: some MapContent {
+        ForEach(Array(trackSegments.enumerated()), id: \.offset) { _, segment in
+            if !segment.isGapConnector {
+                MapPolyline(coordinates: segment.coordinates.map {
+                    CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
+                })
+                .stroke(.white.opacity(0.85), style: StrokeStyle(lineWidth: Self.trackCasingWidth, lineCap: .round, lineJoin: .round))
+            }
+        }
     }
 
     private func zoneColor(for segment: ZonedTrackSegment) -> Color {
@@ -188,6 +236,7 @@ struct RouteMapFullscreenView: View {
     let routePoints: [RoutePoint]
     let trackPoints: [TrackPoint]
     var trackZones: WorkoutZones?
+    var trackColoring: TrackColorMetric = .heartRateZones
 
     @State private var style: Style = .standard
 
@@ -209,6 +258,7 @@ struct RouteMapFullscreenView: View {
             routePoints: routePoints,
             trackPoints: trackPoints,
             trackZones: trackZones,
+            trackColoring: trackColoring,
             interactive: true,
             mapStyle: style.mapStyle,
             mapScope: mapScope
@@ -270,5 +320,30 @@ struct RouteMapFullscreenView: View {
             .padding(.horizontal)
         }
         .mapScope(mapScope)
+    }
+}
+
+/// Colors for speed and elevation levels: red for slow up to green for fast, as in workout apps,
+/// and teal for low up to red for high ground.
+enum TrackLevelPalette {
+    static func color(level: Int, of count: Int, metric: TrackColorMetric) -> Color {
+        let fraction = count > 1 ? Double(level) / Double(count - 1) : 0
+        return color(fraction: fraction, metric: metric)
+    }
+
+    static func color(fraction: Double, metric: TrackColorMetric) -> Color {
+        let hue: Double = switch metric {
+        case .elevation: 0.5 * (1 - fraction)
+        default: 0.33 * fraction
+        }
+        return Color(hue: hue, saturation: 0.85, brightness: 0.92)
+    }
+
+    static func gradient(for metric: TrackColorMetric) -> LinearGradient {
+        LinearGradient(
+            colors: stride(from: 0.0, through: 1.0, by: 0.25).map { color(fraction: $0, metric: metric) },
+            startPoint: .leading,
+            endPoint: .trailing
+        )
     }
 }

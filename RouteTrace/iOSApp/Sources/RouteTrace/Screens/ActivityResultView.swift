@@ -19,6 +19,11 @@ struct ActivityResultView: View {
     @State private var errorMessage: String?
     /// The route this activity followed, if it's still in the library.
     @State private var linkedRoute: RouteEntity?
+    /// What the track on the map is colored by; kept across activities.
+    @AppStorage("activityTrackColoring") private var trackColoring: TrackColorMetric = .heartRateZones
+    /// Value range of each metric the track can be colored by, for the legend. A metric is
+    /// missing when the track has no usable data for it.
+    @State private var trackRanges: [TrackColorMetric: ClosedRange<Double>] = [:]
 
     private var summary: ActivitySummary {
         routeStore.summary(for: activity)
@@ -89,7 +94,8 @@ struct ActivityResultView: View {
                 subtitle: "\(RouteFormatting.distance(summary.distanceMeters)) · \(RouteFormatting.duration(summary.elapsedSeconds))",
                 routePoints: plannedRoute,
                 trackPoints: recording?.trackPoints ?? [],
-                trackZones: recording?.workoutZones(for: .heartRate)
+                trackZones: recording?.workoutZones(for: .heartRate),
+                trackColoring: effectiveTrackColoring
             )
         }
         .alert("Couldn’t Complete Action", isPresented: Binding(
@@ -124,8 +130,10 @@ struct ActivityResultView: View {
                         routePoints: plannedRoute,
                         trackPoints: recording.trackPoints,
                         trackZones: recording.workoutZones(for: .heartRate),
+                        trackColoring: effectiveTrackColoring,
                         routeColor: RouteDesign.routeColor.opacity(0.55),
-                        mapStyle: .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll)
+                        // Flat: on 3D terrain the start and finish markers can sink out of view.
+                        mapStyle: .hybrid(elevation: .flat, pointsOfInterest: .excludingAll)
                     )
                     // Frame the track in the clear part of the map, above the fade.
                     .safeAreaPadding(.top, 90)
@@ -171,10 +179,14 @@ struct ActivityResultView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
 
-            Text(RouteFormatting.distance(summary.distanceMeters))
-                .font(.system(size: 34, weight: .semibold, design: .rounded))
-                .foregroundStyle(MetricPalette.distance)
-                .monospacedDigit()
+            HStack(alignment: .lastTextBaseline) {
+                Text(RouteFormatting.distance(summary.distanceMeters))
+                    .font(.system(size: 34, weight: .semibold, design: .rounded))
+                    .foregroundStyle(MetricPalette.distance)
+                    .monospacedDigit()
+                Spacer(minLength: 8)
+                trackColoringControl
+            }
 
             HStack(spacing: 6) {
                 Text(dateRangeText)
@@ -209,6 +221,72 @@ struct ActivityResultView: View {
             .accessibilityHint("Opens the route")
         } else {
             label.foregroundStyle(.secondary)
+        }
+    }
+
+    /// The coloring options this activity has data for.
+    private var availableTrackColorings: [TrackColorMetric] {
+        TrackColorMetric.allCases.filter { metric in
+            switch metric {
+            case .heartRateZones: recording?.workoutZones(for: .heartRate) != nil
+            case .speed, .elevation: trackRanges[metric] != nil
+            case .plain: true
+            }
+        }
+    }
+
+    /// The saved choice, or plain when this activity lacks the data for it.
+    private var effectiveTrackColoring: TrackColorMetric {
+        availableTrackColorings.contains(trackColoring) ? trackColoring : .plain
+    }
+
+    private var trackColoringControl: some View {
+        Menu {
+            Picker("Color Track By", selection: $trackColoring) {
+                ForEach(availableTrackColorings) { metric in
+                    Label(metric.displayName, systemImage: metric.systemImage).tag(metric)
+                }
+            }
+        } label: {
+            VStack(alignment: .trailing, spacing: 4) {
+                HStack(spacing: 4) {
+                    Image(systemName: effectiveTrackColoring.systemImage)
+                    Text(effectiveTrackColoring.displayName)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .font(.caption2.weight(.semibold))
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.primary)
+
+                if let range = trackRanges[effectiveTrackColoring] {
+                    VStack(spacing: 2) {
+                        Capsule()
+                            .fill(TrackLevelPalette.gradient(for: effectiveTrackColoring))
+                            .frame(width: 110, height: 5)
+                        HStack {
+                            Text(legendText(range.lowerBound))
+                            Spacer(minLength: 4)
+                            Text(legendText(range.upperBound))
+                        }
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                        .frame(width: 110)
+                    }
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .accessibilityLabel("Color track by \(effectiveTrackColoring.displayName)")
+    }
+
+    private func legendText(_ value: Double) -> String {
+        switch effectiveTrackColoring {
+        case .speed: value > 0.05 ? RouteFormatting.speedOrPace(value, mode: speedDisplayMode) : "Stopped"
+        case .elevation: RouteFormatting.elevation(value)
+        case .heartRateZones, .plain: ""
         }
     }
 
@@ -332,8 +410,12 @@ struct ActivityResultView: View {
         plannedRoute = decoded.resolvedPlannedRoutePoints(liveRoute: liveRoute)
 
         let trackPoints = decoded.trackPoints
-        profile = await Task.detached(priority: .userInitiated) {
-            ActivityTrackStatistics.profileSamples(from: trackPoints)
+        (profile, trackRanges) = await Task.detached(priority: .userInitiated) {
+            var ranges: [TrackColorMetric: ClosedRange<Double>] = [:]
+            for metric in [TrackColorMetric.speed, .elevation] {
+                ranges[metric] = MetricTrackSegmenter.track(from: trackPoints, metric: metric)?.range
+            }
+            return (ActivityTrackStatistics.profileSamples(from: trackPoints), ranges)
         }.value
     }
 
