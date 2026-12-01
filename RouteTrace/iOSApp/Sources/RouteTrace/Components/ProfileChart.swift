@@ -170,15 +170,25 @@ struct ProfileChart: View {
         VStack(spacing: 1) {
             Text("\(Int(point.value.rounded())) \(valueLabel)")
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color(uiColor: .label))
                 .monospacedDigit()
             Text(RouteFormatting.distance(point.distance * units.metersPerDistanceUnit, units: units))
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color(uiColor: .secondaryLabel))
                 .monospacedDigit()
         }
         .padding(.horizontal, 8)
         .padding(.vertical, 4)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        // Solid fill: materials inside chart annotations have no backdrop to blur and render black.
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(Color(uiColor: .tertiarySystemBackground))
+                .shadow(color: .black.opacity(0.12), radius: 4, y: 1)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(color.opacity(0.35), lineWidth: 0.5)
+        )
     }
 
     private var accessibilitySummary: String {

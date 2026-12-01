@@ -17,6 +17,8 @@ struct ActivityResultView: View {
     @State private var editedActivityTitle = ""
     @State private var isMapFullscreenPresented = false
     @State private var errorMessage: String?
+    /// The route this activity followed, if it's still in the library.
+    @State private var linkedRoute: RouteEntity?
 
     private var summary: ActivitySummary {
         routeStore.summary(for: activity)
@@ -30,18 +32,23 @@ struct ActivityResultView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 heroMap
-                summaryCard
-                statsCard
-                zonesSection
-                chartsSection
+                VStack(alignment: .leading, spacing: 16) {
+                    summaryCard
+                    zonesSection
+                    chartsSection
+                }
+                .padding(.horizontal)
             }
-            .padding(.horizontal)
             .padding(.bottom, 28)
         }
-        .background(Color(.systemGroupedBackground))
+        .ignoresSafeArea(edges: .top)
+        .background(Self.pageBackground)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .navigationTitle(activity.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
+            // The title is in the hero; an empty principal keeps the bar clear over the map.
+            ToolbarItem(placement: .principal) { Text(verbatim: "") }
             ToolbarItem(placement: .topBarTrailing) {
                 ShareLink(
                     item: GPXDocument.storedActivity(id: activity.id, title: activity.displayTitle),
@@ -107,98 +114,149 @@ struct ActivityResultView: View {
 
     // MARK: - Sections
 
+    /// Full-bleed map that fades into the page, with the headline figures over its lower edge,
+    /// in the manner of the Fitness app's workout summary.
     private var heroMap: some View {
-        Button {
-            isMapFullscreenPresented = true
-        } label: {
-            ZStack(alignment: .bottomTrailing) {
+        ZStack(alignment: .bottomLeading) {
+            Group {
                 if let recording {
                     RouteMapPreview(
                         routePoints: plannedRoute,
                         trackPoints: recording.trackPoints,
                         trackZones: recording.workoutZones(for: .heartRate),
-                        routeColor: RouteDesign.routeColor.opacity(0.55)
+                        routeColor: RouteDesign.routeColor.opacity(0.55),
+                        mapStyle: .hybrid(elevation: .realistic, pointsOfInterest: .excludingAll)
                     )
+                    // Frame the track in the clear part of the map, above the fade.
+                    .safeAreaPadding(.top, 90)
+                    .safeAreaPadding(.bottom, Self.heroFadeHeight)
                 } else {
                     Rectangle().fill(.quaternary)
                         .overlay { ProgressView() }
                 }
-
-                Image(systemName: "arrow.up.left.and.arrow.down.right")
-                    .font(.subheadline.weight(.semibold))
-                    .frame(width: 36, height: 36)
-                    .glassEffect(.regular.interactive(), in: Circle())
-                    .padding(12)
             }
-            .frame(height: 300)
-            .clipShape(RoundedRectangle(cornerRadius: RouteDesign.cardCornerRadius, style: .continuous))
-            .contentShape(RoundedRectangle(cornerRadius: RouteDesign.cardCornerRadius, style: .continuous))
+            .contentShape(Rectangle())
+            .onTapGesture { isMapFullscreenPresented = true }
+            .accessibilityAddTraits(.isButton)
+            .accessibilityLabel("Show activity map")
+
+            // The fade: transparent over the map, solid page background at the bottom.
+            LinearGradient(
+                stops: [
+                    .init(color: Self.pageBackground.opacity(0), location: 0),
+                    .init(color: Self.pageBackground.opacity(0.8), location: 0.35),
+                    .init(color: Self.pageBackground.opacity(0.95), location: 0.6),
+                    .init(color: Self.pageBackground, location: 1)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: Self.heroFadeHeight + 80)
+            .allowsHitTesting(false)
+
+            heroHeadline
+                .padding(.horizontal, 20)
+                .padding(.bottom, 4)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Show activity map")
+        .frame(height: Self.heroHeight)
+    }
+
+    private var heroHeadline: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            routeLink
+
+            Text(activity.activityKind.displayName)
+                .font(.system(size: 44, weight: .bold, design: .rounded))
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+
+            Text(RouteFormatting.distance(summary.distanceMeters))
+                .font(.system(size: 34, weight: .semibold, design: .rounded))
+                .foregroundStyle(MetricPalette.distance)
+                .monospacedDigit()
+
+            HStack(spacing: 6) {
+                Text(dateRangeText)
+                if recording?.isReversed == true {
+                    Label("Reversed", systemImage: "arrow.uturn.backward")
+                        .labelStyle(.titleAndIcon)
+                }
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    /// Jumps to the route this activity followed, when it's still in the library.
+    @ViewBuilder
+    private var routeLink: some View {
+        let label = Label(activity.routeName, systemImage: "point.bottomleft.forward.to.point.topright.scurvepath")
+            .font(.subheadline.weight(.semibold))
+            .lineLimit(1)
+        if let linkedRoute {
+            NavigationLink {
+                RouteDetailView(route: linkedRoute)
+            } label: {
+                HStack(spacing: 4) {
+                    label
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.bold))
+                }
+                .foregroundStyle(MetricPalette.distance)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Opens the route")
+        } else {
+            label.foregroundStyle(.secondary)
+        }
     }
 
     private var summaryCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 8) {
-                StatusChip(
-                    title: activity.activityKind.displayName,
-                    systemImage: activity.activityKind.systemImage,
-                    tint: activity.activityKind.tint
-                )
-                Spacer()
-                Text(activity.startedAt.formatted(date: .abbreviated, time: .shortened))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
+        VStack(alignment: .leading, spacing: 10) {
+            Text(activity.displayTitle)
+                .font(.title3.weight(.semibold))
+                .padding(.horizontal, 4)
 
-            HStack(spacing: 12) {
-                HeadlineStat(title: "Distance", value: RouteFormatting.distance(summary.distanceMeters))
-                HeadlineStat(title: "Time", value: RouteFormatting.duration(summary.elapsedSeconds))
-                HeadlineStat(
-                    title: speedDisplayMode == .pace ? "Avg Pace" : "Avg Speed",
-                    value: RouteFormatting.speedOrPace(summary.averageSpeedMetersPerSecond, mode: speedDisplayMode)
-                )
+            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 18) {
+                GridRow {
+                    FitnessMetric(title: "Active Time", value: RouteFormatting.duration(summary.movingSeconds), tint: MetricPalette.activeTime)
+                    FitnessMetric(title: "Total Time", value: RouteFormatting.duration(summary.totalSeconds), tint: MetricPalette.time)
+                }
+                GridRow {
+                    FitnessMetric(title: "Distance", value: RouteFormatting.distance(summary.distanceMeters), tint: MetricPalette.distance)
+                    FitnessMetric(
+                        title: speedDisplayMode == .pace ? "Avg. Pace" : "Avg. Speed",
+                        value: RouteFormatting.speedOrPace(summary.averageSpeedMetersPerSecond, mode: speedDisplayMode),
+                        tint: MetricPalette.pace
+                    )
+                }
+                GridRow {
+                    FitnessMetric(title: "Elevation Gain", value: RouteFormatting.elevation(summary.elevationGainMeters), tint: MetricPalette.elevation)
+                    FitnessMetric(
+                        title: "Avg. Heart Rate",
+                        value: summary.averageHeartRateBPM.map { "\(Int($0.rounded())) bpm" } ?? "—",
+                        tint: MetricPalette.heartRate
+                    )
+                }
+                GridRow {
+                    FitnessMetric(title: "Detours", value: "\(recording?.offRouteEvents.count ?? 0)", tint: MetricPalette.detours)
+                    FitnessMetric(title: "Route Completed", value: routeCompletionText, tint: MetricPalette.distance)
+                }
             }
-
-            if activity.routeName != activity.displayTitle {
-                Label(activity.routeName, systemImage: "point.bottomleft.forward.to.point.topright.scurvepath")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
+            .card(padding: 20)
         }
-        .card()
     }
 
-    private var statsCard: some View {
-        LazyVGrid(columns: [GridItem(.flexible(), spacing: 12), GridItem(.flexible())], alignment: .leading, spacing: 14) {
-            StatCell(
-                title: "Elevation Gain",
-                value: RouteFormatting.elevation(summary.elevationGainMeters),
-                systemImage: "arrow.up.right",
-                tint: .orange
-            )
-            StatCell(
-                title: "Avg Heart Rate",
-                value: summary.averageHeartRateBPM.map { "\(Int($0.rounded())) bpm" } ?? "—",
-                systemImage: "heart.fill",
-                tint: .red
-            )
-            StatCell(
-                title: "Detours",
-                value: "\(recording?.offRouteEvents.count ?? 0)",
-                systemImage: "location.slash.fill",
-                tint: (recording?.offRouteEvents.isEmpty ?? true) ? .green : .orange
-            )
-            StatCell(
-                title: "Route Completed",
-                value: routeCompletionText,
-                systemImage: "flag.checkered",
-                tint: .blue
-            )
-        }
-        .card()
+    private var dateRangeText: String {
+        let start = activity.startedAt.formatted(date: .abbreviated, time: .shortened)
+        guard let end = activity.endedAt else { return start }
+        return "\(start)–\(end.formatted(date: .omitted, time: .shortened))"
     }
+
+    private static let heroHeight: CGFloat = 520
+    private static let heroFadeHeight: CGFloat = 220
+    private static let pageBackground = Color(.systemGroupedBackground)
 
     @ViewBuilder
     private var zonesSection: some View {
@@ -269,8 +327,8 @@ struct ActivityResultView: View {
         let decoded = routeStore.recording(for: activity)
         recording = decoded
 
-        let liveRoute = (try? routeStore.fetchRoute(id: decoded.routeId))
-            .flatMap { try? routeStore.loadRoutePackage(for: $0) }
+        linkedRoute = try? routeStore.fetchRoute(id: decoded.routeId)
+        let liveRoute = linkedRoute.flatMap { try? routeStore.loadRoutePackage(for: $0) }
         plannedRoute = decoded.resolvedPlannedRoutePoints(liveRoute: liveRoute)
 
         let trackPoints = decoded.trackPoints

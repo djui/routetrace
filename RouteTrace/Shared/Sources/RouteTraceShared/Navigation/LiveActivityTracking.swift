@@ -74,6 +74,50 @@ public struct SpeedEstimator: Sendable {
     }
 }
 
+/// Time spent actually moving: total time minus pauses and standing still.
+///
+/// Each interval between consecutive fixes counts when it's short enough to be continuous
+/// recording (pauses and GPS dropouts leave longer gaps) and the speed over it is walking pace
+/// or faster. Doppler speed from the fix is preferred, since GPS jitter alone makes a standing
+/// runner look like they're moving at a few metres per second.
+public enum MovingTime {
+    public static func movingInterval(from previous: TrackPoint, to point: TrackPoint, minimumSpeedMetersPerSecond: Double) -> TimeInterval {
+        let gap = point.timestamp.timeIntervalSince(previous.timestamp)
+        guard gap > 0, gap <= TrackSegmentSplitter.defaultTimeGapSeconds else { return 0 }
+        let step = MapMath.haversineMeters(from: previous.coordinate, to: point.coordinate)
+        guard step <= TrackSegmentSplitter.defaultSpatialJumpMeters else { return 0 }
+        let speed: Double
+        if let reported = point.speedMetersPerSecond, reported >= 0, reported.isFinite {
+            speed = reported
+        } else {
+            speed = step / gap
+        }
+        return speed >= minimumSpeedMetersPerSecond ? gap : 0
+    }
+
+    public static func seconds(in trackPoints: [TrackPoint], activity: ActivityKind) -> TimeInterval {
+        guard trackPoints.count >= 2 else { return 0 }
+        let minimum = activity.minimumMovingSpeedMetersPerSecond
+        var total: TimeInterval = 0
+        for index in 1..<trackPoints.count {
+            total += movingInterval(from: trackPoints[index - 1], to: trackPoints[index], minimumSpeedMetersPerSecond: minimum)
+        }
+        return total
+    }
+}
+
+extension ActivityKind {
+    /// Below this the activity counts as standing still for moving time.
+    public var minimumMovingSpeedMetersPerSecond: Double {
+        switch self {
+        // Steep climbs cover little horizontal ground.
+        case .hiking: 0.3
+        case .running, .trailRunning: 0.5
+        case .gravelCycling, .roadCycling: 1.0
+        }
+    }
+}
+
 /// Distance and climbing as recorded, updated per accepted fix.
 ///
 /// Uses the same gap rules as `ActivityTrackStatistics`, so the watch shows the same distance the
@@ -81,11 +125,17 @@ public struct SpeedEstimator: Sendable {
 public struct LiveTrackStatistics: Sendable {
     public private(set) var distanceMeters: Double = 0
     public private(set) var elevation = ElevationAccumulator(thresholdMeters: ElevationStatistics.recordedThresholdMeters)
+    /// Time spent moving; see `MovingTime`.
+    public private(set) var movingSeconds: TimeInterval = 0
+    private let minimumMovingSpeed: Double
     private var previous: TrackPoint?
 
-    public init() {}
+    public init(activity: ActivityKind = .running) {
+        minimumMovingSpeed = activity.minimumMovingSpeedMetersPerSecond
+    }
 
-    public init(rebuildingFrom trackPoints: [TrackPoint]) {
+    public init(rebuildingFrom trackPoints: [TrackPoint], activity: ActivityKind = .running) {
+        self.init(activity: activity)
         for point in trackPoints {
             add(point)
         }
@@ -103,6 +153,7 @@ public struct LiveTrackStatistics: Sendable {
                step <= TrackSegmentSplitter.defaultSpatialJumpMeters {
                 distanceMeters += step
             }
+            movingSeconds += MovingTime.movingInterval(from: previous, to: point, minimumSpeedMetersPerSecond: minimumMovingSpeed)
         }
         if let altitude = point.altitudeMeters {
             elevation.add(altitude)

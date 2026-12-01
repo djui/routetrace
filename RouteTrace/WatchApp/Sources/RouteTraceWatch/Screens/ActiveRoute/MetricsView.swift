@@ -49,6 +49,8 @@ struct MetricsView: View {
                     Divider()
                         .padding(.vertical, 8)
 
+                    detailRow("Active", RouteFormatting.duration(viewModel.movingSeconds), "figure.walk.motion")
+                    detailRow("Total", RouteFormatting.duration(viewModel.totalSeconds), "clock")
                     detailRow("Remaining", RouteFormatting.distance(viewModel.navigationSnapshot?.distanceRemainingMeters ?? 0), "flag.checkered")
                     detailRow("Route", "\(Int((viewModel.progressFraction * 100).rounded()))%", "point.bottomleft.forward.to.point.topright.scurvepath")
                     detailRow("Climbed", RouteFormatting.elevation(viewModel.elevationGainMeters ?? 0), "arrow.up.right")

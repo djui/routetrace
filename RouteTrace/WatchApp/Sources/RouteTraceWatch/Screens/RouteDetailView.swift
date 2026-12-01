@@ -13,6 +13,9 @@ struct RouteDetailView: View {
     @State private var isStarting = false
     @State private var showDeleteConfirm = false
     @State private var showDeleteMapConfirm = false
+    @State private var isReversed = false
+    /// The route run end to start, built when the toggle is first turned on.
+    @State private var reversedRoute: RoutePackage?
 
     private static let contentHorizontalPadding: CGFloat = 16
     private static let floatingStartClearance: CGFloat = 72
@@ -28,7 +31,7 @@ struct RouteDetailView: View {
         ZStack(alignment: .bottom) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    RoutePreviewMap(route: route)
+                    RoutePreviewMap(route: routeToStart)
                         .frame(height: 112)
                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
@@ -51,6 +54,10 @@ struct RouteDetailView: View {
                         Label("Activity", systemImage: selectedActivityKind.systemImage)
                     }
                     .pickerStyle(.navigationLink)
+
+                    Toggle(isOn: $isReversed) {
+                        Label("Reverse", systemImage: "arrow.uturn.backward")
+                    }
 
                     if route.offlineStatus != .missing {
                         Button(role: .destructive) {
@@ -93,6 +100,12 @@ struct RouteDetailView: View {
         .task(id: route.id) {
             await scheduleBrowseWarmupIfNeeded()
         }
+        .onChange(of: isReversed) { _, reversed in
+            if reversed, reversedRoute == nil {
+                // Same geometry, so the offline tiles stay valid.
+                reversedRoute = RouteProcessor().reversePackage(route, preservingOfflineMap: true)
+            }
+        }
         .onChange(of: selectedActivityKind) { _, kind in
             activeViewModel.setWarmupActivityKind(kind)
         }
@@ -115,6 +128,12 @@ struct RouteDetailView: View {
         } message: {
             Text("The route stays on your Watch; only downloaded map tiles are removed.")
         }
+    }
+
+    /// The route as it will be navigated: reversed when the toggle is on, without changing the
+    /// saved route.
+    private var routeToStart: RoutePackage {
+        isReversed ? (reversedRoute ?? route) : route
     }
 
     private var offlineLabel: String {
@@ -211,8 +230,9 @@ struct RouteDetailView: View {
         )
         Task {
             await activeViewModel.start(
-                route: route,
+                route: routeToStart,
                 activityKind: selectedActivityKind,
+                isReversed: isReversed,
                 preferences: preferences
             )
             isStarting = false

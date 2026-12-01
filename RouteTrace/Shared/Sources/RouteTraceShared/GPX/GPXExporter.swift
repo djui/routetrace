@@ -106,6 +106,7 @@ extension ActivityKind {
         switch self {
         case .running: "running"
         case .trailRunning: "trail_running"
+        case .hiking: "hiking"
         case .roadCycling: "cycling"
         case .gravelCycling: "gravel_cycling"
         }

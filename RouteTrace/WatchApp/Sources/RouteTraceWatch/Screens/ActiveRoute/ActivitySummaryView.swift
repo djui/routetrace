@@ -40,6 +40,10 @@ struct ActivitySummaryView: View {
                             summaryStat("Distance", RouteFormatting.distance(viewModel.gpsDistanceMeters))
                         }
                         GridRow {
+                            summaryStat("Active", RouteFormatting.duration(viewModel.movingSeconds), tint: .green)
+                            summaryStat("Total", RouteFormatting.duration(viewModel.totalSeconds))
+                        }
+                        GridRow {
                             summaryStat(speedMode.averageLabel, RouteFormatting.speedOrPace(viewModel.averageSpeedMetersPerSecond, mode: speedMode))
                             summaryStat("Climbed", RouteFormatting.elevation(viewModel.elevationGainMeters ?? 0))
                         }

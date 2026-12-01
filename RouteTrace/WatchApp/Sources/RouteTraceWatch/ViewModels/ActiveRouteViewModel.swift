@@ -82,6 +82,10 @@ final class ActiveRouteViewModel {
     private(set) var navigationSnapshot: NavigationSnapshot?
     private(set) var recording = ActivityRecording(routeId: UUID(), routeName: "", activityKind: .running)
     private(set) var elapsedSeconds: TimeInterval = 0
+    /// Wall-clock time since the start, pauses included.
+    private(set) var totalSeconds: TimeInterval = 0
+    /// Time spent moving: no pauses, no standing still.
+    private(set) var movingSeconds: TimeInterval = 0
     /// Distance actually covered (GPS), as opposed to progress along the route.
     private(set) var gpsDistanceMeters: Double = 0
     private(set) var elevationGainMeters: Double?
@@ -192,9 +196,13 @@ final class ActiveRouteViewModel {
         guard phase == .idle,
               let persisted = ActiveActivityPersistence.load(),
               ["active", "paused", "summary"].contains(persisted.phase),
-              let route = routeStore.route(with: persisted.routeId) else {
+              let savedRoute = routeStore.route(with: persisted.routeId) else {
             return false
         }
+        // Navigate the same direction as before the relaunch.
+        let route = persisted.recording.isReversed == true
+            ? RouteProcessor().reversePackage(savedRoute, preservingOfflineMap: true)
+            : savedRoute
 
         prepare(route: route, activityKind: persisted.activityKind)
         var restored = persisted.recording
@@ -204,8 +212,10 @@ final class ActiveRouteViewModel {
         recording = restored
         clock = persisted.resolvedClock
         elapsedSeconds = clock.elapsed()
-        liveStats = LiveTrackStatistics(rebuildingFrom: recording.trackPoints)
+        liveStats = LiveTrackStatistics(rebuildingFrom: recording.trackPoints, activity: persisted.activityKind)
         gpsDistanceMeters = liveStats.distanceMeters
+        movingSeconds = liveStats.movingSeconds
+        totalSeconds = Date().timeIntervalSince(recording.startedAt)
         elevationGainMeters = liveStats.elevationGainMeters
         displayTrack = Self.thinnedTrack(recording.trackPoints.map(\.coordinate))
 
@@ -260,7 +270,7 @@ final class ActiveRouteViewModel {
         return true
     }
 
-    func start(route: RoutePackage, activityKind: ActivityKind, preferences: WatchPreferences) async {
+    func start(route: RoutePackage, activityKind: ActivityKind, isReversed: Bool = false, preferences: WatchPreferences) async {
         guard phase == .idle || phase == .finished else { return }
 
         // Permission sheets can stay up for minutes on first use; ask before anything is timestamped,
@@ -280,7 +290,8 @@ final class ActiveRouteViewModel {
             routeId: route.id,
             routeName: route.name,
             activityKind: activityKind,
-            plannedRoutePoints: route.route
+            plannedRoutePoints: route.route,
+            isReversed: isReversed ? true : nil
         )
 
         isWarmingUpGPS = false
@@ -319,7 +330,9 @@ final class ActiveRouteViewModel {
         elevationProfile = RouteElevationProfile(route: route)
         clock = ActivityClock()
         elapsedSeconds = 0
-        liveStats = LiveTrackStatistics()
+        totalSeconds = 0
+        movingSeconds = 0
+        liveStats = LiveTrackStatistics(activity: activityKind)
         gpsDistanceMeters = 0
         elevationGainMeters = nil
         currentSpeedMetersPerSecond = nil
@@ -371,6 +384,7 @@ final class ActiveRouteViewModel {
         guard phase == .active || phase == .paused else { return }
         clock.pause()
         elapsedSeconds = clock.elapsed()
+        totalSeconds = Date().timeIntervalSince(recording.startedAt)
         locationService.stopTracking()
         workoutService.pauseWorkout()
         recording.elapsedSeconds = elapsedSeconds
@@ -657,6 +671,7 @@ final class ActiveRouteViewModel {
         recording.trackPoints.append(point)
         liveStats.add(point)
         gpsDistanceMeters = liveStats.distanceMeters
+        movingSeconds = liveStats.movingSeconds
         elevationGainMeters = liveStats.elevationGainMeters
 
         recording.totalDistanceMeters = update.progressDistanceMeters
@@ -726,6 +741,9 @@ final class ActiveRouteViewModel {
     private func tick() {
         let now = Date()
         elapsedSeconds = clock.elapsed(at: now)
+        if phase == .active || phase == .paused {
+            totalSeconds = now.timeIntervalSince(recording.startedAt)
+        }
         if phase == .active {
             recording.elapsedSeconds = elapsedSeconds
             currentSpeedMetersPerSecond = speedEstimator.current(at: now)

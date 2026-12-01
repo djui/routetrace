@@ -5,11 +5,12 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable 
     case running
     case gravelCycling
     case roadCycling
+    case hiking
 
     public var id: String { rawValue }
 
     public static var allCases: [ActivityKind] {
-        [.trailRunning, .running, .gravelCycling, .roadCycling]
+        [.trailRunning, .running, .hiking, .gravelCycling, .roadCycling]
     }
 
     public var displayName: String {
@@ -18,6 +19,7 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable 
         case .roadCycling: "Road Cycling"
         case .gravelCycling: "Gravel Cycling"
         case .trailRunning: "Trail Running"
+        case .hiking: "Hiking"
         }
     }
 
@@ -27,19 +29,21 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable 
         case .trailRunning: "trail run"
         case .gravelCycling: "gravel biking"
         case .roadCycling: "road biking"
+        case .hiking: "hike"
         }
     }
 
     public var systemImage: String {
         switch self {
         case .trailRunning, .running: "figure.run"
+        case .hiking: "figure.hiking"
         case .gravelCycling, .roadCycling: "bicycle"
         }
     }
 
     public var simplificationToleranceMeters: Double {
         switch self {
-        case .running, .trailRunning: 4
+        case .running, .trailRunning, .hiking: 4
         case .gravelCycling: 6
         case .roadCycling: 12
         }
@@ -47,7 +51,7 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable 
 
     public var navigationDensifyMaxSegmentMeters: Double {
         switch self {
-        case .running, .trailRunning: 25
+        case .running, .trailRunning, .hiking: 25
         case .gravelCycling: 35
         case .roadCycling: 50
         }
@@ -55,7 +59,7 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable 
 
     public var corridorBufferMeters: Double {
         switch self {
-        case .running, .trailRunning: 400
+        case .running, .trailRunning, .hiking: 400
         case .roadCycling: 1500
         case .gravelCycling: 3500
         }
@@ -63,7 +67,7 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable 
 
     public var offRouteWarningMeters: Double {
         switch self {
-        case .running, .trailRunning: 25
+        case .running, .trailRunning, .hiking: 25
         case .roadCycling: 40
         case .gravelCycling: 50
         }
@@ -71,7 +75,7 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable 
 
     public var offRouteCriticalMeters: Double {
         switch self {
-        case .running, .trailRunning: 50
+        case .running, .trailRunning, .hiking: 50
         case .roadCycling: 80
         case .gravelCycling: 100
         }
@@ -79,7 +83,7 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable 
 
     public var speedCategory: SpeedCategory {
         switch self {
-        case .running, .trailRunning: .running
+        case .running, .trailRunning, .hiking: .running
         case .gravelCycling, .roadCycling: .cycling
         }
     }
