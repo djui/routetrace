@@ -145,3 +145,41 @@ public enum MetricTrackSegmenter {
         }
     }
 }
+
+/// Speed colors for the live track on the Watch, relative to the runner's own average.
+///
+/// A fixed scale can't suit both a 4 min/km runner and a 16 min/km trail climb, and percentiles
+/// would recolor old parts of the track as the run goes on. Relative to the average moving
+/// speed, red means well below your usual pace and green well above it.
+public enum LiveSpeedColoring {
+    public static let levelCount = MetricTrackSegmenter.defaultLevelCount
+    /// Speeds at or below this share of the average get the lowest level.
+    public static let slowRatio = 0.6
+    /// Speeds at or above this share of the average get the highest level.
+    public static let fastRatio = 1.4
+    /// Below this the average is too uncertain (start, standing) to color by.
+    public static let minimumAverageSpeed = 0.3
+
+    public static func level(speed: Double?, averageSpeed: Double?) -> Int? {
+        guard let speed, speed.isFinite,
+              let averageSpeed, averageSpeed >= minimumAverageSpeed else { return nil }
+        let fraction = min(1, max(0, (speed / averageSpeed - slowRatio) / (fastRatio - slowRatio)))
+        return min(levelCount - 1, Int(fraction * Double(levelCount)))
+    }
+
+    /// Consecutive point ranges with the same level; neighbouring runs share their boundary point
+    /// so the line has no gaps. A nil level means "no color yet".
+    public static func runs(levels: [Int?]) -> [(range: ClosedRange<Int>, level: Int?)] {
+        guard levels.count >= 2 else { return [] }
+        var result: [(range: ClosedRange<Int>, level: Int?)] = []
+        var start = 0
+        var current = levels[1]
+        for index in 2..<levels.count where levels[index] != current {
+            result.append((start...(index - 1), current))
+            start = index - 1
+            current = levels[index]
+        }
+        result.append((start...(levels.count - 1), current))
+        return result
+    }
+}

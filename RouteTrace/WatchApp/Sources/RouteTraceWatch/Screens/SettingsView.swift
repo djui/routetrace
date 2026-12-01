@@ -22,6 +22,11 @@ final class WatchPreferences {
         didSet { UserDefaults.standard.set(mapFollowMode, forKey: Keys.mapFollowMode) }
     }
 
+    /// Color the recorded track by speed relative to your average, instead of plain green.
+    var colorsTrackBySpeed: Bool {
+        didSet { UserDefaults.standard.set(colorsTrackBySpeed, forKey: Keys.colorsTrackBySpeed) }
+    }
+
     var useHealthKitWorkouts: Bool {
         didSet { UserDefaults.standard.set(useHealthKitWorkouts, forKey: Keys.useHealthKitWorkouts) }
     }
@@ -64,6 +69,7 @@ final class WatchPreferences {
         static let mapDisplayMode = "watch.mapDisplayMode"
         static let mapOrientation = "watch.mapOrientation"
         static let mapFollowMode = "watch.mapFollowMode"
+        static let colorsTrackBySpeed = "watch.colorsTrackBySpeed"
         static let useHealthKitWorkouts = "watch.useHealthKitWorkouts"
         static let navigationNotificationsEnabled = "watch.navigationNotificationsEnabled"
         static let zoneAlertsEnabled = "watch.zoneAlertsEnabled"
@@ -84,6 +90,7 @@ final class WatchPreferences {
         batteryMode = BatteryMode(rawValue: UserDefaults.standard.string(forKey: Keys.batteryMode) ?? "") ?? .normal
         mapDisplayMode = MapDisplayMode(rawValue: UserDefaults.standard.string(forKey: Keys.mapDisplayMode) ?? "") ?? .onlineNative
         mapOrientation = MapOrientationMode(rawValue: UserDefaults.standard.string(forKey: Keys.mapOrientation) ?? "") ?? .northUp
+        colorsTrackBySpeed = UserDefaults.standard.object(forKey: Keys.colorsTrackBySpeed) as? Bool ?? true
         if UserDefaults.standard.object(forKey: Keys.mapFollowMode) == nil {
             mapFollowMode = true
         } else {
@@ -153,6 +160,7 @@ struct SettingsView: View {
                     }
                 }
                 Toggle("Follow Location", isOn: $preferences.mapFollowMode)
+                Toggle("Color Track by Speed", isOn: $preferences.colorsTrackBySpeed)
             } header: {
                 Text("Map")
             } footer: {
