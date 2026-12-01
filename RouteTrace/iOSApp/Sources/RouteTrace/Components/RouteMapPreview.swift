@@ -247,8 +247,9 @@ struct RouteMapFullscreenView: View {
 
         var mapStyle: MapStyle {
             switch self {
-            case .standard: .standard(elevation: .realistic, emphasis: .muted)
-            case .satellite: .hybrid(elevation: .realistic)
+            // Flat: on 3D terrain the start and finish markers can sink out of view.
+            case .standard: .standard(elevation: .flat, emphasis: .muted)
+            case .satellite: .hybrid(elevation: .flat)
             }
         }
     }
