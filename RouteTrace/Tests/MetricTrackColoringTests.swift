@@ -51,3 +51,23 @@ final class MetricTrackColoringTests: XCTestCase {
         XCTAssertNil(MetricTrackSegmenter.track(from: points, metric: .speed))
     }
 }
+
+final class LiveSpeedColoringTests: XCTestCase {
+    func testLevelsAreRelativeToAverage() {
+        XCTAssertEqual(LiveSpeedColoring.level(speed: 0.5, averageSpeed: 1), 0)
+        XCTAssertEqual(LiveSpeedColoring.level(speed: 2, averageSpeed: 1), LiveSpeedColoring.levelCount - 1)
+        XCTAssertEqual(LiveSpeedColoring.level(speed: 4, averageSpeed: 4), LiveSpeedColoring.level(speed: 1, averageSpeed: 1))
+        XCTAssertNil(LiveSpeedColoring.level(speed: 1, averageSpeed: 0.1))
+        XCTAssertNil(LiveSpeedColoring.level(speed: nil, averageSpeed: 1))
+    }
+
+    func testRunsShareBoundaryPoints() {
+        let runs = LiveSpeedColoring.runs(levels: [nil, 0, 0, 3, 3, 3, 7])
+        XCTAssertEqual(runs.map(\.range), [0...2, 2...5, 5...6])
+        XCTAssertEqual(runs.map(\.level), [0, 3, 7])
+    }
+
+    func testRunsNeedTwoPoints() {
+        XCTAssertTrue(LiveSpeedColoring.runs(levels: [1]).isEmpty)
+    }
+}

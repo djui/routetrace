@@ -13,6 +13,7 @@ struct WatchMapCanvas: View {
     let tileStore: OfflineTileStore?
     var isInteractive = false
     var headingUp = false
+    var colorsTrackBySpeed = false
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var tiles = TileImageCache()
@@ -172,7 +173,21 @@ struct WatchMapCanvas: View {
         strokeRoute(units[max(0, splitIndex - 1)..<units.count], project: project, color: RouteAppearance.routeColor, in: &map)
 
         let track = geometry.trackUnits(for: viewModel.displayTrack)
-        strokeRoute(track[...], project: project, color: RouteAppearance.trackColor, in: &map)
+        if colorsTrackBySpeed, track.count == viewModel.displayTrackSpeeds.count {
+            // One outline for the whole track, then each speed run on top, so joints stay clean.
+            strokeRoute(track[...], project: project, color: RouteAppearance.trackColor, in: &map)
+            for run in LiveSpeedColoring.runs(levels: viewModel.displayTrackSpeedLevels) {
+                strokeRoute(
+                    track[run.range],
+                    project: project,
+                    color: RouteAppearance.trackColor(speedLevel: run.level),
+                    outlined: false,
+                    in: &map
+                )
+            }
+        } else {
+            strokeRoute(track[...], project: project, color: RouteAppearance.trackColor, in: &map)
+        }
 
         if let first = units.first {
             drawEndpoint(at: project(first), symbol: "flag.fill", color: .green, in: &map)
@@ -201,6 +216,7 @@ struct WatchMapCanvas: View {
         _ units: ArraySlice<SIMD2<Double>>,
         project: (SIMD2<Double>) -> CGPoint,
         color: Color,
+        outlined: Bool = true,
         in context: inout GraphicsContext
     ) {
         guard units.count >= 2 else { return }
@@ -221,7 +237,9 @@ struct WatchMapCanvas: View {
             path.addLine(to: finalPoint)
         }
 
-        context.stroke(path, with: .color(RouteAppearance.routeOutlineColor), style: StrokeStyle(lineWidth: RouteAppearance.routeOutlineWidth, lineCap: .round, lineJoin: .round))
+        if outlined {
+            context.stroke(path, with: .color(RouteAppearance.routeOutlineColor), style: StrokeStyle(lineWidth: RouteAppearance.routeOutlineWidth, lineCap: .round, lineJoin: .round))
+        }
         context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: RouteAppearance.routeStrokeWidth, lineCap: .round, lineJoin: .round))
     }
 
