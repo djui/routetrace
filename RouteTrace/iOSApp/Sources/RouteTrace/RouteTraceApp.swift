@@ -44,6 +44,8 @@ struct RouteTraceRootView: View {
     @State private var connectivityManager: PhoneConnectivityManager?
     #endif
     @State private var selectedTab: AppTab = .routes
+    @State private var isRecordingFlowPresented = false
+    private let recorder = PhoneActivityRecorder.shared
 
     var body: some View {
         Group {
@@ -111,5 +113,13 @@ struct RouteTraceRootView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .onChange(of: recorder.isRecording, initial: true) { _, isRecording in
+            if isRecording { isRecordingFlowPresented = true }
+        }
+        .fullScreenCover(isPresented: $isRecordingFlowPresented) {
+            PhoneRecordingFlowView(recorder: recorder) {
+                isRecordingFlowPresented = false
+            }
+        }
     }
 }

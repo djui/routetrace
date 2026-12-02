@@ -77,8 +77,8 @@ final class WorkoutService: NSObject {
             HKSeriesType.workoutRoute()
         ]
         var typesToRead: Set<HKObjectType> = [HKObjectType.workoutType()]
-        var identifiers: [HKQuantityTypeIdentifier] = [.activeEnergyBurned, .distanceWalkingRunning, .distanceCycling]
-        if activityKind.speedCategory == .cycling {
+        var identifiers: [HKQuantityTypeIdentifier] = [.activeEnergyBurned, .distanceWalkingRunning, .distanceCycling, activityKind.healthKitDistanceIdentifier]
+        if activityKind.isCycling {
             // Lets the workout record a paired power meter, which power zones are based on.
             identifiers.append(.cyclingPower)
         }
@@ -230,7 +230,7 @@ final class WorkoutService: NSObject {
     /// The live data source already records distance for outdoor workouts; adding our own
     /// sample on top doubled it in Health. Only fill in when nothing was collected.
     private func addDistanceIfMissing(_ meters: Double, to builder: HKLiveWorkoutBuilder, endDate: Date) async throws {
-        let identifier: HKQuantityTypeIdentifier = activityKind.speedCategory == .cycling ? .distanceCycling : .distanceWalkingRunning
+        let identifier = activityKind.healthKitDistanceIdentifier
         guard meters > 0, let type = HKQuantityType.quantityType(forIdentifier: identifier) else { return }
 
         let collected = builder.statistics(for: type)?.sumQuantity()?.doubleValue(for: .meter()) ?? 0
@@ -320,14 +320,7 @@ final class WorkoutService: NSObject {
     }
 
     private static func hkActivityType(for kind: ActivityKind) -> HKWorkoutActivityType {
-        switch kind {
-        case .running, .trailRunning:
-            return .running
-        case .hiking:
-            return .hiking
-        case .roadCycling, .gravelCycling:
-            return .cycling
-        }
+        kind.healthKitActivityType
     }
 }
 

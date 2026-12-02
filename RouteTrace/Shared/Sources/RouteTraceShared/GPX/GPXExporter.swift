@@ -109,6 +109,10 @@ extension ActivityKind {
         case .hiking: "hiking"
         case .roadCycling: "cycling"
         case .gravelCycling: "gravel_cycling"
+        case .walking: "walking"
+        case .mountainBiking: "mountain_biking"
+        case .kayaking: "kayaking"
+        case .crossCountrySkiing: "cross_country_skiing"
         }
     }
 }

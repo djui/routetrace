@@ -19,6 +19,8 @@ struct RouteDetailView: View {
     @State private var editedRouteName = ""
     @State private var showDeleteConfirmation = false
     @State private var showDeleteOfflineMapConfirmation = false
+    @State private var isStartingOnWatch = false
+    private let recorder = PhoneActivityRecorder.shared
 
     /// Reload the package whenever something that changes it changes (also via iCloud).
     private var packageRevision: String {
@@ -34,6 +36,7 @@ struct RouteDetailView: View {
             VStack(alignment: .leading, spacing: 16) {
                 heroMap
                 summaryCard
+                startCard
                 elevationCard
                 #if canImport(WatchConnectivity)
                 watchCard
@@ -152,6 +155,41 @@ struct RouteDetailView: View {
                 HeadlineStat(title: "Ascent", value: RouteFormatting.elevation(route.elevationGainMeters))
                 HeadlineStat(title: "Descent", value: RouteFormatting.elevation(route.elevationLossMeters))
             }
+        }
+        .card()
+    }
+
+    /// Design variant B: two clear actions, with the watch's state under the watch button.
+    private var startCard: some View {
+        VStack(spacing: 10) {
+            Button {
+                startOnPhone()
+            } label: {
+                Label("Start on iPhone", systemImage: "iphone")
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 36)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(.green)
+            .disabled(routePackage == nil || recorder.isRecording)
+
+            #if canImport(WatchConnectivity)
+            if connectivityManager.canTransferToWatch {
+                Button {
+                    startOnWatch()
+                } label: {
+                    Label("Start on Apple Watch", systemImage: "applewatch")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.bordered)
+                .disabled(isStartingOnWatch || recorder.isRecording)
+
+                Text(connectivityManager.isWatchReachable ? "Apple Watch connected" : "RouteTrace opens on your watch when you start")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            #endif
         }
         .card()
     }
@@ -378,6 +416,31 @@ struct RouteDetailView: View {
     }
 
     // MARK: - Actions
+
+    private func startOnPhone() {
+        guard let routePackage else { return }
+        recorder.start(route: routePackage, activityKind: route.activityHint, isReversed: false)
+    }
+
+    #if canImport(WatchConnectivity)
+    private func startOnWatch() {
+        isStartingOnWatch = true
+        Task {
+            defer { isStartingOnWatch = false }
+            do {
+                _ = try await WatchRouteLauncher.start(
+                    routeID: route.id,
+                    routeStore: routeStore,
+                    connectivity: connectivityManager
+                )
+            } catch let error as StartOnWatchError {
+                errorMessage = String(localized: error.localizedStringResource)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+    #endif
 
     #if canImport(WatchConnectivity)
     private var sendToWatchAction: (() -> Void)? {

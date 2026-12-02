@@ -153,6 +153,8 @@ final class ActiveRouteViewModel {
     private var lastPersistenceAt: Date = .distantPast
     private var isWarmingUpGPS = false
     private var warmupActivityKind: ActivityKind = .running
+    private var lastLiveStatus: RouteLiveActivityStatus?
+    private var lastLiveStatusSentAt: Date = .distantPast
     private var currentBatteryMode: BatteryMode = .normal
     private var currentBatteryPolicy = BatteryModePolicy(mode: .normal)
     private var locationQualityFilter = LocationQualityFilter()
@@ -482,6 +484,8 @@ final class ActiveRouteViewModel {
         displayUpdateCoordinator.reset()
         ActiveActivityPersistence.clear()
         WatchWidgetStateWriter.clear()
+        lastLiveStatus = nil
+        WatchConnectivityManager.shared.sendLiveStatusEnded()
     }
 
     // MARK: - GPS warm-up
@@ -798,6 +802,33 @@ final class ActiveRouteViewModel {
             minReloadInterval: currentBatteryPolicy.widgetReloadMinInterval,
             forceTimelineReload: forceTimelineReload
         )
+        publishLiveStatus(route: route, snapshot: snapshot, force: forceTimelineReload)
+    }
+
+    /// Mirrors progress to the iPhone Live Activity, at most every 20 s unless the state changes.
+    private func publishLiveStatus(route: RoutePackage, snapshot: NavigationSnapshot, force: Bool) {
+        let status = RouteLiveActivityStatus(
+            timerStartDate: phase == .active ? Date().addingTimeInterval(-elapsedSeconds) : nil,
+            elapsedSeconds: elapsedSeconds,
+            distanceMeters: gpsDistanceMeters,
+            distanceRemainingMeters: snapshot.distanceRemainingMeters,
+            progressFraction: progressFraction,
+            elevationGainMeters: activityKind.showsElevation ? elevationGainMeters : nil,
+            isPaused: phase != .active,
+            isOffRoute: snapshot.isOffRoute,
+            offRouteDistanceMeters: snapshot.offRouteDistanceMeters
+        )
+        let stateChanged = lastLiveStatus.map { $0.isPaused != status.isPaused || $0.isOffRoute != status.isOffRoute } ?? true
+        guard force || stateChanged || Date().timeIntervalSince(lastLiveStatusSentAt) >= 20 else { return }
+        if !force, !stateChanged, let lastLiveStatus, lastLiveStatus.isVisuallyEquivalent(to: status) { return }
+        lastLiveStatus = status
+        lastLiveStatusSentAt = Date()
+        WatchConnectivityManager.shared.sendLiveStatus(WatchLiveStatusMessage(
+            activityId: recording.id,
+            routeName: route.name,
+            activityKind: activityKind,
+            status: status
+        ))
     }
 
     private func persistActivityIfNeeded() {

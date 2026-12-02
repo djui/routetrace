@@ -23,8 +23,12 @@ struct SettingsView: View {
 
                     Section {
                         Picker(selection: defaultActivityBinding(for: settings)) {
-                            ForEach(ActivityKind.allCases) { kind in
-                                Label(kind.displayName, systemImage: kind.systemImage).tag(kind)
+                            ForEach(ActivityMode.allCases) { mode in
+                                Section(mode.displayName) {
+                                    ForEach(mode.kinds) { kind in
+                                        Label(kind.displayName, systemImage: kind.systemImage).tag(kind)
+                                    }
+                                }
                             }
                         } label: {
                             Label("Default Activity", systemImage: "figure.run")

@@ -45,13 +45,9 @@ struct ImportRouteView: View {
                 }
 
                 Section {
-                    Picker(selection: $activity) {
-                        ForEach(ActivityKind.allCases) { kind in
-                            Label(kind.displayName, systemImage: kind.systemImage).tag(kind)
-                        }
-                    } label: {
-                        Label("Activity", systemImage: activity.systemImage)
-                    }
+                    ActivityTypePicker(selection: $activity)
+                } header: {
+                    Text("Activity")
                 } footer: {
                     Text("Off-route alerts after \(Int(activity.offRouteWarningMeters)) m. The offline map covers \(RouteFormatting.distance(activity.corridorBufferMeters)) on either side of the route.")
                 }

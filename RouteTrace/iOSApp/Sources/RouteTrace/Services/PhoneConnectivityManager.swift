@@ -3,6 +3,7 @@ import Combine
 import Foundation
 import os
 import SwiftData
+import UIKit
 import WatchConnectivity
 import RouteTraceShared
 
@@ -19,6 +20,8 @@ private enum IncomingWatchMessage: Sendable {
     case routeRemoved(routeID: UUID)
     case routeOrder(RouteOrder)
     case activityRecording(Data)
+    case liveStatus(WatchLiveStatusMessage)
+    case liveStatusEnded
     case unsupported
 }
 
@@ -27,6 +30,12 @@ private nonisolated func parseIncomingWatchMessage(_ message: [String: Any]) -> 
         return .routeOrder(order)
     }
     let type = message["type"] as? String
+    if type == WatchMessageType.liveStatusEnded {
+        return .liveStatusEnded
+    }
+    if let status = WatchLiveStatusMessage(dictionary: message) {
+        return .liveStatus(status)
+    }
     if let routeIDString = message["routeId"] as? String,
        let routeID = UUID(uuidString: routeIDString) {
         switch type {
@@ -252,6 +261,15 @@ final class PhoneConnectivityManager: NSObject, ObservableObject {
             return true
         case .activityRecording(let payload):
             return receiveActivityData(payload)
+        case .liveStatus(let status):
+            LiveActivityController.shared.applyWatchStatus(
+                status,
+                appIsActive: UIApplication.shared.applicationState == .active
+            )
+            return true
+        case .liveStatusEnded:
+            LiveActivityController.shared.endWatchActivity()
+            return true
         case .unsupported:
             return false
         }

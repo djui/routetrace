@@ -54,8 +54,10 @@ struct ActiveRouteContainerView: View {
                 DirectionsView(viewModel: viewModel)
                     .tag(RoutePage.directions)
 
-                AltitudeProfileView(viewModel: viewModel, uiState: uiState)
-                    .tag(RoutePage.altitude)
+                if viewModel.activityKind.showsElevation {
+                    AltitudeProfileView(viewModel: viewModel, uiState: uiState)
+                        .tag(RoutePage.altitude)
+                }
 
                 MetricsView(
                     viewModel: viewModel,

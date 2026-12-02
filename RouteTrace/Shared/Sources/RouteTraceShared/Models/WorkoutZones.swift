@@ -10,10 +10,7 @@ public enum WorkoutZoneMetric: String, Codable, Sendable, CaseIterable {
 
     /// Zones worth asking HealthKit for: power only means something on a bike.
     public static func metrics(for activityKind: ActivityKind) -> [WorkoutZoneMetric] {
-        switch activityKind.speedCategory {
-        case .running: [.heartRate]
-        case .cycling: [.heartRate, .cyclingPower]
-        }
+        activityKind.isCycling ? [.heartRate, .cyclingPower] : [.heartRate]
     }
 
     public var displayName: String {

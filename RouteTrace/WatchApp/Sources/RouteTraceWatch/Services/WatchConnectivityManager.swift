@@ -137,6 +137,18 @@ final class WatchConnectivityManager: NSObject {
     }
 
     /// Tells the iPhone about a reorder made here; the newer order wins there.
+    /// Live progress for the iPhone's Live Activity. Only sent while the iPhone is reachable:
+    /// a queued copy would arrive stale.
+    func sendLiveStatus(_ message: WatchLiveStatusMessage) {
+        guard let session, session.activationState == .activated, session.isReachable else { return }
+        session.sendMessage(message.dictionaryRepresentation, replyHandler: nil, errorHandler: nil)
+    }
+
+    func sendLiveStatusEnded() {
+        guard let session, session.activationState == .activated, session.isReachable else { return }
+        session.sendMessage(["type": WatchMessageType.liveStatusEnded], replyHandler: nil, errorHandler: nil)
+    }
+
     func sendRouteOrder(_ order: RouteOrder) {
         send(order.dictionaryRepresentation)
     }

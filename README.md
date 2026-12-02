@@ -19,6 +19,7 @@ WatchMap/
 │   ├── Shared/Sources/RouteTraceShared/
 │   ├── iOSApp/Sources/RouteTrace/
 │   ├── WatchApp/Sources/RouteTraceWatch/
+│   ├── iOSWidgets/Sources/       # iPhone Live Activity extension
 │   └── Tests/
 └── Scripts/generate_xcodeproj.py
 ```
@@ -29,9 +30,10 @@ WatchMap/
 |--------|----------|-----------|
 | **RouteTrace** | iOS 26 | `com.routetrace.app` |
 | **RouteTraceWatch** | watchOS 26 | `com.routetrace.app.watchkitapp` |
+| **RouteTraceLiveActivity** | iOS 26 (widget extension) | `com.routetrace.app.liveactivity` |
 | **RouteTraceTests** | iOS 26 (unit tests) | `com.routetrace.app.tests` |
 
-The iPhone app embeds the Watch app. Shared logic lives in the local Swift package `RouteTraceShared` (from `Package.swift`) and is linked by all three targets.
+The iPhone app embeds the Watch app and the Live Activity extension. Shared logic lives in the local Swift package `RouteTraceShared` (from `Package.swift`) and is linked by all three targets.
 
 ## Build (command line)
 
@@ -71,7 +73,8 @@ Both apps declare:
 
 - **HealthKit** — workout recording and heart-rate during navigation
 - **App Groups** — `group.com.uwe.RouteTrace`
-- **Location** — route preview (iOS) and live navigation (Watch)
+- **Location** — route preview and recording/navigation on iPhone (background location), live navigation on Watch
+- **Live Activities** (iOS) — Lock Screen and Dynamic Island while recording on iPhone, or mirrored from the Watch
 
 Set your development team under **Signing & Capabilities** for device builds. Simulator builds use automatic signing without a team in most setups.
 

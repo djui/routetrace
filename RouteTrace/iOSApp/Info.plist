@@ -28,9 +28,12 @@
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>RouteTrace saves completed route workouts to the Health app.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>RouteTrace uses your location to preview routes and display imported GPX tracks on the map.</string>
+	<string>RouteTrace uses your location to record and navigate activities on iPhone and to preview routes on the map.</string>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>location</string>
 		<string>remote-notification</string>
 	</array>
 	<key>UILaunchScreen</key>

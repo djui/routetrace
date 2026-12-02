@@ -40,6 +40,13 @@ WIDGET_SUPPORTING = [
     ROOT / "RouteTrace" / "WatchWidgets" / "Info.plist",
     ROOT / "RouteTrace" / "WatchWidgets" / "RouteTraceWatchWidgets.entitlements",
 ]
+# iPhone Live Activity extension. `SharedWithApp` is compiled into the iOS app as well (the
+# Live Activity buttons' App Intents must exist in both).
+LIVE_SOURCES = ROOT / "RouteTrace" / "iOSWidgets" / "Sources"
+LIVE_SHARED_SOURCES = LIVE_SOURCES / "SharedWithApp"
+LIVE_SUPPORTING = [
+    ROOT / "RouteTrace" / "iOSWidgets" / "Info.plist",
+]
 
 
 def uid(key: str) -> str:
@@ -75,6 +82,8 @@ def pbxproj_content() -> str:
     ios_swift = collect_swift_files(IOS_SOURCES)
     watch_swift = collect_swift_files(WATCH_SOURCES)
     widget_swift = collect_swift_files(WIDGET_SOURCES)
+    live_swift = collect_swift_files(LIVE_SOURCES)
+    live_shared_swift = collect_swift_files(LIVE_SHARED_SOURCES)
     test_swift = collect_swift_files(TEST_SOURCES)
 
     project_id = uid("project")
@@ -82,6 +91,19 @@ def pbxproj_content() -> str:
     watch_target_id = uid("target-watch")
     widget_target_id = uid("target-widget")
     test_target_id = uid("target-test")
+    live_target_id = uid("target-live")
+    live_product_id = uid("product-live")
+    live_sources_phase = uid("sources-live")
+    live_resources_phase = uid("resources-live")
+    live_frameworks_phase = uid("frameworks-live")
+    embed_live_phase = uid("embed-live")
+    embed_live_bf = uid("embed-live-build")
+    live_proxy = uid("live-proxy")
+    live_dependency = uid("live-dependency")
+    live_group = uid("group-live")
+    live_config_list = uid("config-live")
+    debug_live = uid("debug-live")
+    release_live = uid("release-live")
     ios_product_id = uid("product-ios")
     watch_product_id = uid("product-watch")
     widget_product_id = uid("product-widget")
@@ -155,7 +177,8 @@ def pbxproj_content() -> str:
         )
         return bf, rel(path)
 
-    ios_source_entries = [add_source(p, "ios") for p in ios_swift]
+    ios_source_entries = [add_source(p, "ios") for p in ios_swift + live_shared_swift]
+    live_source_entries = [add_source(p, "live") for p in live_swift]
     watch_source_entries = [add_source(p, "watch") for p in watch_swift]
     widget_source_entries = [add_source(p, "widget") for p in widget_swift]
     test_source_entries = [add_source(p, "test") for p in test_swift]
@@ -163,7 +186,7 @@ def pbxproj_content() -> str:
     watch_resource_entries = [add_resource(p, "watch") for p in WATCH_RESOURCES]
     test_resource_entries = [add_resource(p, "test") for p in TEST_RESOURCES]
 
-    for path in IOS_SUPPORTING + WATCH_SUPPORTING + WIDGET_SUPPORTING:
+    for path in IOS_SUPPORTING + WATCH_SUPPORTING + WIDGET_SUPPORTING + LIVE_SUPPORTING:
         file_ref(path)
 
     build_file_decls.append(
@@ -171,6 +194,10 @@ def pbxproj_content() -> str:
     )
     build_file_decls.append(
         f"\t\t{embed_widget_bf} /* RouteTraceWatchWidgets.appex in Embed App Extensions */ = {{isa = PBXBuildFile; fileRef = {widget_product_id} /* RouteTraceWatchWidgets.appex */; settings = {{ATTRIBUTES = (RemoveHeadersOnCopy, ); }}; }};"
+    )
+
+    build_file_decls.append(
+        f"\t\t{embed_live_bf} /* RouteTraceLiveActivity.appex in Embed Foundation Extensions */ = {{isa = PBXBuildFile; fileRef = {live_product_id} /* RouteTraceLiveActivity.appex */; settings = {{ATTRIBUTES = (RemoveHeadersOnCopy, ); }}; }};"
     )
 
     file_ref_lines = [
@@ -192,6 +219,9 @@ def pbxproj_content() -> str:
     )
     widget_children = "\n".join(
         f"\t\t\t\t{file_ref(p)} /* {rel(p)} */," for p in widget_swift + WIDGET_SUPPORTING
+    )
+    live_children = "\n".join(
+        f"\t\t\t\t{file_ref(p)} /* {rel(p)} */," for p in live_swift + LIVE_SUPPORTING
     )
     test_children = "\n".join(
         f"\t\t\t\t{file_ref(p)} /* {rel(p)} */," for p in test_swift + TEST_RESOURCES
@@ -224,6 +254,13 @@ def pbxproj_content() -> str:
 \t\t\tremoteGlobalIDString = {widget_target_id};
 \t\t\tremoteInfo = RouteTraceWatchWidgets;
 \t\t}};
+\t\t{live_proxy} /* PBXContainerItemProxy */ = {{
+\t\t\tisa = PBXContainerItemProxy;
+\t\t\tcontainerPortal = {project_id} /* Project object */;
+\t\t\tproxyType = 1;
+\t\t\tremoteGlobalIDString = {live_target_id};
+\t\t\tremoteInfo = RouteTraceLiveActivity;
+\t\t}};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -249,6 +286,17 @@ def pbxproj_content() -> str:
 \t\t\tname = "Embed App Extensions";
 \t\t\trunOnlyForDeploymentPostprocessing = 0;
 \t\t}};
+\t\t{embed_live_phase} /* Embed Foundation Extensions */ = {{
+\t\t\tisa = PBXCopyFilesBuildPhase;
+\t\t\tbuildActionMask = 2147483647;
+\t\t\tdstPath = "";
+\t\t\tdstSubfolderSpec = 13;
+\t\t\tfiles = (
+\t\t\t\t{embed_live_bf} /* RouteTraceLiveActivity.appex in Embed Foundation Extensions */,
+\t\t\t);
+\t\t\tname = "Embed Foundation Extensions";
+\t\t\trunOnlyForDeploymentPostprocessing = 0;
+\t\t}};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -257,6 +305,7 @@ def pbxproj_content() -> str:
 \t\t{watch_product_id} /* RouteTraceWatch.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RouteTraceWatch.app; sourceTree = BUILT_PRODUCTS_DIR; }};
 \t\t{widget_product_id} /* RouteTraceWatchWidgets.appex */ = {{isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RouteTraceWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; }};
 \t\t{test_product_id} /* RouteTraceTests.xctest */ = {{isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RouteTraceTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; }};
+\t\t{live_product_id} /* RouteTraceLiveActivity.appex */ = {{isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = RouteTraceLiveActivity.appex; sourceTree = BUILT_PRODUCTS_DIR; }};
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -288,6 +337,13 @@ def pbxproj_content() -> str:
 \t\t\t);
 \t\t\trunOnlyForDeploymentPostprocessing = 0;
 \t\t}};
+\t\t{live_frameworks_phase} /* Frameworks */ = {{
+\t\t\tisa = PBXFrameworksBuildPhase;
+\t\t\tbuildActionMask = 2147483647;
+\t\t\tfiles = (
+\t\t\t);
+\t\t\trunOnlyForDeploymentPostprocessing = 0;
+\t\t}};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -297,6 +353,7 @@ def pbxproj_content() -> str:
 \t\t\t\t{ios_group} /* iOS */,
 \t\t\t\t{watch_group} /* Watch */,
 \t\t\t\t{widget_group} /* WatchWidgets */,
+\t\t\t\t{live_group} /* iOSWidgets */,
 \t\t\t\t{tests_group} /* Tests */,
 \t\t\t\t{products_group} /* Products */,
 \t\t\t);
@@ -326,6 +383,14 @@ def pbxproj_content() -> str:
 \t\t\tname = WatchWidgets;
 \t\t\tsourceTree = "<group>";
 \t\t}};
+\t\t{live_group} /* iOSWidgets */ = {{
+\t\t\tisa = PBXGroup;
+\t\t\tchildren = (
+{live_children}
+\t\t\t);
+\t\t\tname = iOSWidgets;
+\t\t\tsourceTree = "<group>";
+\t\t}};
 \t\t{tests_group} /* Tests */ = {{
 \t\t\tisa = PBXGroup;
 \t\t\tchildren = (
@@ -340,6 +405,7 @@ def pbxproj_content() -> str:
 \t\t\t\t{ios_product_id} /* RouteTrace.app */,
 \t\t\t\t{watch_product_id} /* RouteTraceWatch.app */,
 \t\t\t\t{widget_product_id} /* RouteTraceWatchWidgets.appex */,
+\t\t\t\t{live_product_id} /* RouteTraceLiveActivity.appex */,
 \t\t\t\t{test_product_id} /* RouteTraceTests.xctest */,
 \t\t\t);
 \t\t\tname = Products;
@@ -356,11 +422,13 @@ def pbxproj_content() -> str:
 \t\t\t\t{ios_frameworks_phase} /* Frameworks */,
 \t\t\t\t{ios_resources_phase} /* Resources */,
 \t\t\t\t{embed_watch_phase} /* Embed Watch Content */,
+\t\t\t\t{embed_live_phase} /* Embed Foundation Extensions */,
 \t\t\t);
 \t\t\tbuildRules = (
 \t\t\t);
 \t\t\tdependencies = (
 \t\t\t\t{watch_dependency} /* PBXTargetDependency */,
+\t\t\t\t{live_dependency} /* PBXTargetDependency */,
 \t\t\t);
 \t\t\tname = RouteTrace;
 \t\t\tpackageProductDependencies = (
@@ -412,6 +480,26 @@ def pbxproj_content() -> str:
 \t\t\tproductReference = {widget_product_id} /* RouteTraceWatchWidgets.appex */;
 \t\t\tproductType = "com.apple.product-type.app-extension";
 \t\t}};
+\t\t{live_target_id} /* RouteTraceLiveActivity */ = {{
+\t\t\tisa = PBXNativeTarget;
+\t\t\tbuildConfigurationList = {live_config_list} /* Build configuration list for PBXNativeTarget "RouteTraceLiveActivity" */;
+\t\t\tbuildPhases = (
+\t\t\t\t{live_sources_phase} /* Sources */,
+\t\t\t\t{live_frameworks_phase} /* Frameworks */,
+\t\t\t\t{live_resources_phase} /* Resources */,
+\t\t\t);
+\t\t\tbuildRules = (
+\t\t\t);
+\t\t\tdependencies = (
+\t\t\t);
+\t\t\tname = RouteTraceLiveActivity;
+\t\t\tpackageProductDependencies = (
+\t\t\t\t{package_product_id} /* RouteTraceShared */,
+\t\t\t);
+\t\t\tproductName = RouteTraceLiveActivity;
+\t\t\tproductReference = {live_product_id} /* RouteTraceLiveActivity.appex */;
+\t\t\tproductType = "com.apple.product-type.app-extension";
+\t\t}};
 \t\t{test_target_id} /* RouteTraceTests */ = {{
 \t\t\tisa = PBXNativeTarget;
 \t\t\tbuildConfigurationList = {test_config_list} /* Build configuration list for PBXNativeTarget "RouteTraceTests" */;
@@ -454,6 +542,10 @@ def pbxproj_content() -> str:
 \t\t\t\t\t\tCreatedOnToolsVersion = 26.0;
 \t\t\t\t\t\tProvisioningStyle = Automatic;
 \t\t\t\t\t}};
+\t\t\t\t\t{live_target_id} = {{
+\t\t\t\t\t\tCreatedOnToolsVersion = 26.0;
+\t\t\t\t\t\tProvisioningStyle = Automatic;
+\t\t\t\t\t}};
 \t\t\t\t\t{test_target_id} = {{
 \t\t\t\t\t\tCreatedOnToolsVersion = 26.0;
 \t\t\t\t\t\tProvisioningStyle = Automatic;
@@ -480,6 +572,7 @@ def pbxproj_content() -> str:
 \t\t\t\t{ios_target_id} /* RouteTrace */,
 \t\t\t\t{watch_target_id} /* RouteTraceWatch */,
 \t\t\t\t{widget_target_id} /* RouteTraceWatchWidgets */,
+\t\t\t\t{live_target_id} /* RouteTraceLiveActivity */,
 \t\t\t\t{test_target_id} /* RouteTraceTests */,
 \t\t\t);
 \t\t}};
@@ -514,6 +607,13 @@ def pbxproj_content() -> str:
 \t\t\tbuildActionMask = 2147483647;
 \t\t\tfiles = (
 {resource_lines(test_resource_entries)}
+\t\t\t);
+\t\t\trunOnlyForDeploymentPostprocessing = 0;
+\t\t}};
+\t\t{live_resources_phase} /* Resources */ = {{
+\t\t\tisa = PBXResourcesBuildPhase;
+\t\t\tbuildActionMask = 2147483647;
+\t\t\tfiles = (
 \t\t\t);
 \t\t\trunOnlyForDeploymentPostprocessing = 0;
 \t\t}};
@@ -552,6 +652,14 @@ def pbxproj_content() -> str:
 \t\t\t);
 \t\t\trunOnlyForDeploymentPostprocessing = 0;
 \t\t}};
+\t\t{live_sources_phase} /* Sources */ = {{
+\t\t\tisa = PBXSourcesBuildPhase;
+\t\t\tbuildActionMask = 2147483647;
+\t\t\tfiles = (
+{phase_lines(live_source_entries)}
+\t\t\t);
+\t\t\trunOnlyForDeploymentPostprocessing = 0;
+\t\t}};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -564,6 +672,11 @@ def pbxproj_content() -> str:
 \t\t\tisa = PBXTargetDependency;
 \t\t\ttarget = {widget_target_id} /* RouteTraceWatchWidgets */;
 \t\t\ttargetProxy = {widget_proxy} /* PBXContainerItemProxy */;
+\t\t}};
+\t\t{live_dependency} /* PBXTargetDependency */ = {{
+\t\t\tisa = PBXTargetDependency;
+\t\t\ttarget = {live_target_id} /* RouteTraceLiveActivity */;
+\t\t\ttargetProxy = {live_proxy} /* PBXContainerItemProxy */;
 \t\t}};
 /* End PBXTargetDependency section */
 
@@ -805,6 +918,50 @@ def pbxproj_content() -> str:
 \t\t\t}};
 \t\t\tname = Release;
 \t\t}};
+\t\t{debug_live} /* Debug */ = {{
+\t\t\tisa = XCBuildConfiguration;
+\t\t\tbuildSettings = {{
+\t\t\t\tCODE_SIGN_STYLE = Automatic;
+\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+\t\t\t\tDEVELOPMENT_TEAM = {DEVELOPMENT_TEAM};
+\t\t\t\tGENERATE_INFOPLIST_FILE = YES;
+\t\t\t\tINFOPLIST_FILE = RouteTrace/iOSWidgets/Info.plist;
+\t\t\t\tINFOPLIST_KEY_CFBundleDisplayName = RouteTrace;
+\t\t\t\tIPHONEOS_DEPLOYMENT_TARGET = 26.0;
+\t\t\t\tMARKETING_VERSION = 0.1.0;
+\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.routetrace.app.liveactivity;
+\t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
+\t\t\t\tSDKROOT = iphoneos;
+\t\t\t\tSKIP_INSTALL = YES;
+\t\t\t\tSUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+\t\t\t\tSWIFT_STRICT_CONCURRENCY = complete;
+\t\t\t\tSWIFT_VERSION = 6.0;
+\t\t\t\tTARGETED_DEVICE_FAMILY = 1;
+\t\t\t}};
+\t\t\tname = Debug;
+\t\t}};
+\t\t{release_live} /* Release */ = {{
+\t\t\tisa = XCBuildConfiguration;
+\t\t\tbuildSettings = {{
+\t\t\t\tCODE_SIGN_STYLE = Automatic;
+\t\t\t\tCURRENT_PROJECT_VERSION = 1;
+\t\t\t\tDEVELOPMENT_TEAM = {DEVELOPMENT_TEAM};
+\t\t\t\tGENERATE_INFOPLIST_FILE = YES;
+\t\t\t\tINFOPLIST_FILE = RouteTrace/iOSWidgets/Info.plist;
+\t\t\t\tINFOPLIST_KEY_CFBundleDisplayName = RouteTrace;
+\t\t\t\tIPHONEOS_DEPLOYMENT_TARGET = 26.0;
+\t\t\t\tMARKETING_VERSION = 0.1.0;
+\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.routetrace.app.liveactivity;
+\t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
+\t\t\t\tSDKROOT = iphoneos;
+\t\t\t\tSKIP_INSTALL = YES;
+\t\t\t\tSUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+\t\t\t\tSWIFT_STRICT_CONCURRENCY = complete;
+\t\t\t\tSWIFT_VERSION = 6.0;
+\t\t\t\tTARGETED_DEVICE_FAMILY = 1;
+\t\t\t}};
+\t\t\tname = Release;
+\t\t}};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -831,6 +988,15 @@ def pbxproj_content() -> str:
 \t\t\tbuildConfigurations = (
 \t\t\t\t{debug_widget} /* Debug */,
 \t\t\t\t{release_widget} /* Release */,
+\t\t\t);
+\t\t\tdefaultConfigurationIsVisible = 0;
+\t\t\tdefaultConfigurationName = Release;
+\t\t}};
+\t\t{live_config_list} /* Build configuration list for PBXNativeTarget "RouteTraceLiveActivity" */ = {{
+\t\t\tisa = XCConfigurationList;
+\t\t\tbuildConfigurations = (
+\t\t\t\t{debug_live} /* Debug */,
+\t\t\t\t{release_live} /* Release */,
 \t\t\t);
 \t\t\tdefaultConfigurationIsVisible = 0;
 \t\t\tdefaultConfigurationName = Release;
