@@ -733,6 +733,7 @@ def pbxproj_content() -> str:
 \t\t\t\tGENERATE_INFOPLIST_FILE = YES;
 \t\t\t\tINFOPLIST_FILE = RouteTrace/iOSApp/Info.plist;
 \t\t\t\tINFOPLIST_KEY_CFBundleDisplayName = RouteTrace;
+\t\t\t\tINFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 \t\t\t\tINFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
 \t\t\t\tINFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 \t\t\t\tINFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
@@ -761,6 +762,7 @@ def pbxproj_content() -> str:
 \t\t\t\tGENERATE_INFOPLIST_FILE = YES;
 \t\t\t\tINFOPLIST_FILE = RouteTrace/iOSApp/Info.plist;
 \t\t\t\tINFOPLIST_KEY_CFBundleDisplayName = RouteTrace;
+\t\t\t\tINFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 \t\t\t\tINFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.sports";
 \t\t\t\tINFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 \t\t\t\tINFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
