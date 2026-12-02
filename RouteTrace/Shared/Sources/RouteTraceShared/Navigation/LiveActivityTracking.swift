@@ -111,9 +111,10 @@ extension ActivityKind {
     public var minimumMovingSpeedMetersPerSecond: Double {
         switch self {
         // Steep climbs cover little horizontal ground.
-        case .hiking: 0.3
-        case .running, .trailRunning: 0.5
-        case .gravelCycling, .roadCycling: 1.0
+        case .hiking, .walking: 0.3
+        case .running, .trailRunning, .kayaking: 0.5
+        case .crossCountrySkiing: 0.7
+        case .gravelCycling, .roadCycling, .mountainBiking: 1.0
         }
     }
 }
@@ -219,6 +220,7 @@ public struct NavigationAlertTracker: Sendable {
 
         // Turn prompts only make sense while following the route.
         if level == .none,
+           activity.announcesTurns,
            let cue = snapshot.nextCue,
            cue.kind != .finish,
            cue.kind != .start,

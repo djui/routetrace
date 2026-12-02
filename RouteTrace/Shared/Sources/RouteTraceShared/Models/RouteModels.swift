@@ -1,16 +1,66 @@
 import Foundation
 
+/// How an activity moves; groups the activity type picker.
+public enum ActivityMode: String, Codable, Sendable, CaseIterable, Identifiable {
+    case foot
+    case wheels
+    case water
+    case snow
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .foot: "Foot"
+        case .wheels: "Bike"
+        case .water: "Water"
+        case .snow: "Snow"
+        }
+    }
+
+    public var systemImage: String {
+        switch self {
+        case .foot: "figure.walk"
+        case .wheels: "bicycle"
+        case .water: "figure.outdoor.rowing"
+        case .snow: "snowflake"
+        }
+    }
+
+    public var kinds: [ActivityKind] {
+        ActivityKind.allCases.filter { $0.mode == self }
+    }
+}
+
 public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable {
     case trailRunning
     case running
     case gravelCycling
     case roadCycling
     case hiking
+    case walking
+    case mountainBiking
+    case kayaking
+    case crossCountrySkiing
 
     public var id: String { rawValue }
 
     public static var allCases: [ActivityKind] {
-        [.trailRunning, .running, .hiking, .gravelCycling, .roadCycling]
+        [
+            .walking, .hiking, .running, .trailRunning,
+            .roadCycling, .gravelCycling, .mountainBiking,
+            .kayaking,
+            .crossCountrySkiing
+        ]
+    }
+
+    public var mode: ActivityMode {
+        switch self {
+        case .walking, .hiking, .running, .trailRunning: .foot
+        case .roadCycling, .gravelCycling, .mountainBiking: .wheels
+        case .kayaking: .water
+        case .crossCountrySkiing: .snow
+        }
     }
 
     public var displayName: String {
@@ -20,6 +70,25 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable 
         case .gravelCycling: "Gravel Cycling"
         case .trailRunning: "Trail Running"
         case .hiking: "Hiking"
+        case .walking: "Walking"
+        case .mountainBiking: "Mountain Biking"
+        case .kayaking: "Kayaking"
+        case .crossCountrySkiing: "Cross-country Skiing"
+        }
+    }
+
+    /// Short label for chips and compact pickers.
+    public var shortName: String {
+        switch self {
+        case .running: "Run"
+        case .roadCycling: "Road"
+        case .gravelCycling: "Gravel"
+        case .trailRunning: "Trail Run"
+        case .hiking: "Hike"
+        case .walking: "Walk"
+        case .mountainBiking: "MTB"
+        case .kayaking: "Kayak"
+        case .crossCountrySkiing: "XC Ski"
         }
     }
 
@@ -30,6 +99,10 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable 
         case .gravelCycling: "gravel biking"
         case .roadCycling: "road biking"
         case .hiking: "hike"
+        case .walking: "walk"
+        case .mountainBiking: "mountain biking"
+        case .kayaking: "kayaking"
+        case .crossCountrySkiing: "cross-country skiing"
         }
     }
 
@@ -37,54 +110,97 @@ public enum ActivityKind: String, Codable, Sendable, CaseIterable, Identifiable 
         switch self {
         case .trailRunning, .running: "figure.run"
         case .hiking: "figure.hiking"
+        case .walking: "figure.walk"
         case .gravelCycling, .roadCycling: "bicycle"
+        case .mountainBiking: "figure.outdoor.cycle"
+        case .kayaking: "figure.outdoor.rowing"
+        case .crossCountrySkiing: "figure.skiing.crosscountry"
+        }
+    }
+
+    /// Bikes record cycling distance and can use power zones.
+    public var isCycling: Bool {
+        mode == .wheels
+    }
+
+    /// Water routes are waypoint lines, not paths: turn prompts would only be noise.
+    public var announcesTurns: Bool {
+        self != .kayaking
+    }
+
+    /// Climb and the elevation profile mean nothing on a lake.
+    public var showsElevation: Bool {
+        self != .kayaking
+    }
+
+    /// What the activity picker lists as changing for this type; empty when nothing notable does.
+    public var behaviourSummary: [String] {
+        switch self {
+        case .kayaking:
+            ["Shows speed, not pace", "Hides climb and elevation", "No turn prompts; off-route alerts only past 60 m", "Saved to Health as Paddle Sports"]
+        case .crossCountrySkiing:
+            ["Shows speed, not pace", "Saved to Health as Cross-country Skiing"]
+        case .mountainBiking:
+            ["Shows speed", "Slightly wider off-route tolerance for trails"]
+        case .walking:
+            ["Shows pace", "Saved to Health as Walking"]
+        default:
+            []
         }
     }
 
     public var simplificationToleranceMeters: Double {
         switch self {
-        case .running, .trailRunning, .hiking: 4
-        case .gravelCycling: 6
+        case .running, .trailRunning, .hiking, .walking: 4
+        case .gravelCycling, .mountainBiking, .crossCountrySkiing: 6
         case .roadCycling: 12
+        case .kayaking: 10
         }
     }
 
     public var navigationDensifyMaxSegmentMeters: Double {
         switch self {
-        case .running, .trailRunning, .hiking: 25
-        case .gravelCycling: 35
-        case .roadCycling: 50
+        case .running, .trailRunning, .hiking, .walking: 25
+        case .gravelCycling, .mountainBiking, .crossCountrySkiing: 35
+        case .roadCycling, .kayaking: 50
         }
     }
 
     public var corridorBufferMeters: Double {
         switch self {
-        case .running, .trailRunning, .hiking: 400
+        case .running, .trailRunning, .hiking, .walking: 400
         case .roadCycling: 1500
         case .gravelCycling: 3500
+        case .mountainBiking, .crossCountrySkiing: 1500
+        case .kayaking: 2000
         }
     }
 
     public var offRouteWarningMeters: Double {
         switch self {
-        case .running, .trailRunning, .hiking: 25
+        case .running, .trailRunning, .hiking, .walking: 25
+        case .mountainBiking, .crossCountrySkiing: 30
         case .roadCycling: 40
         case .gravelCycling: 50
+        case .kayaking: 60
         }
     }
 
     public var offRouteCriticalMeters: Double {
         switch self {
-        case .running, .trailRunning, .hiking: 50
+        case .running, .trailRunning, .hiking, .walking: 50
+        case .mountainBiking, .crossCountrySkiing: 60
         case .roadCycling: 80
         case .gravelCycling: 100
+        case .kayaking: 150
         }
     }
 
+    /// Pace-style (minutes per km) versus speed-style (km/h) activities.
     public var speedCategory: SpeedCategory {
         switch self {
-        case .running, .trailRunning, .hiking: .running
-        case .gravelCycling, .roadCycling: .cycling
+        case .running, .trailRunning, .hiking, .walking: .running
+        case .gravelCycling, .roadCycling, .mountainBiking, .kayaking, .crossCountrySkiing: .cycling
         }
     }
 
@@ -151,6 +267,23 @@ public enum RouteCueKind: String, Codable, Sendable {
     case sharpLeft
     case sharpRight
     case uTurn
+}
+
+extension RouteCueKind {
+    public var systemImage: String {
+        switch self {
+        case .start: "flag.fill"
+        case .finish: "flag.checkered"
+        case .continue: "arrow.up"
+        case .slightLeft: "arrow.up.left"
+        case .slightRight: "arrow.up.right"
+        case .turnLeft: "arrow.turn.up.left"
+        case .turnRight: "arrow.turn.up.right"
+        case .sharpLeft: "arrow.turn.left.up"
+        case .sharpRight: "arrow.turn.right.up"
+        case .uTurn: "arrow.uturn.up"
+        }
+    }
 }
 
 public struct RouteCue: Codable, Sendable, Identifiable, Hashable {

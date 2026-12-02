@@ -341,6 +341,10 @@ extension ActivityKind {
         case .hiking: .green
         case .roadCycling: .indigo
         case .gravelCycling: .teal
+        case .walking: .mint
+        case .mountainBiking: .purple
+        case .kayaking: .cyan
+        case .crossCountrySkiing: .blue
         }
     }
 }

@@ -89,11 +89,7 @@ enum WatchRouteLauncher {
 
     static func workoutConfiguration(for activityKind: ActivityKind) -> HKWorkoutConfiguration {
         let configuration = HKWorkoutConfiguration()
-        configuration.activityType = switch activityKind {
-        case .hiking: .hiking
-        case .roadCycling, .gravelCycling: .cycling
-        case .running, .trailRunning: .running
-        }
+        configuration.activityType = activityKind.healthKitActivityType
         configuration.locationType = .outdoor
         return configuration
     }

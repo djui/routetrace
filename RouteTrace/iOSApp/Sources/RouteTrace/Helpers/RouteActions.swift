@@ -53,17 +53,21 @@ struct RouteActionMenuItems: View {
             }
 
             Menu {
-                ForEach(ActivityKind.allCases) { kind in
-                    Button {
-                        onActivityKindChange(kind)
-                    } label: {
-                        if kind == route.activityHint {
-                            Label(kind.displayName, systemImage: "checkmark")
-                        } else {
-                            Label(kind.displayName, systemImage: kind.systemImage)
+                ForEach(ActivityMode.allCases) { mode in
+                    Section(mode.displayName) {
+                        ForEach(mode.kinds) { kind in
+                            Button {
+                                onActivityKindChange(kind)
+                            } label: {
+                                if kind == route.activityHint {
+                                    Label(kind.displayName, systemImage: "checkmark")
+                                } else {
+                                    Label(kind.displayName, systemImage: kind.systemImage)
+                                }
+                            }
+                            .disabled(kind == route.activityHint)
                         }
                     }
-                    .disabled(kind == route.activityHint)
                 }
             } label: {
                 Label("Activity: \(route.activityHint.displayName)", systemImage: route.activityHint.systemImage)

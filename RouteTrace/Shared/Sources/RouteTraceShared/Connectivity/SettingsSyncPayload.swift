@@ -16,6 +16,11 @@ public enum WatchMessageType {
     public static let routeRemoved = "routeRemoved"
     /// Watch → iPhone file: a finished activity recording.
     public static let activityRecording = "activityRecording"
+    /// Watch → iPhone message: live progress of the activity recording on the watch, for the
+    /// iPhone Live Activity. Best effort; never queued.
+    public static let liveStatus = "liveStatus"
+    /// Watch → iPhone message: the watch activity ended or was discarded.
+    public static let liveStatusEnded = "liveStatusEnded"
 }
 
 public enum SettingsSyncKeys {
