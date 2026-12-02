@@ -95,6 +95,9 @@ final class ActiveRouteViewModel {
     private(set) var previewCoordinate: GeoCoordinate?
     /// The recorded track, thinned for drawing (every fix would be thousands of points).
     private(set) var displayTrack: [GeoCoordinate] = []
+    /// Smoothed speed at each `displayTrack` point, for coloring the track.
+    private(set) var displayTrackSpeeds: [Double?] = []
+    private var displaySpeedEMA: Double?
     private(set) var rejoinGuidance: RejoinGuidance?
     private(set) var elevationProfile: RouteElevationProfile?
     private(set) var preferredStartPage: BatteryPreferredStartPage?
@@ -219,7 +222,8 @@ final class ActiveRouteViewModel {
         movingSeconds = liveStats.movingSeconds
         totalSeconds = Date().timeIntervalSince(recording.startedAt)
         elevationGainMeters = liveStats.elevationGainMeters
-        displayTrack = Self.thinnedTrack(recording.trackPoints.map(\.coordinate))
+        (displayTrack, displayTrackSpeeds) = Self.thinnedTrack(recording.trackPoints)
+        displaySpeedEMA = displayTrackSpeeds.last ?? nil
 
         let engine = RouteNavigationEngine(routePackage: route)
         engine.restoreState(persisted.engineState)
@@ -342,6 +346,8 @@ final class ActiveRouteViewModel {
         alertTracker.reset()
         zoneAlertPolicy.reset()
         displayTrack = []
+        displayTrackSpeeds = []
+        displaySpeedEMA = nil
         rejoinGuidance = nil
         activeOffRouteEvent = nil
         lastError = nil
@@ -466,6 +472,8 @@ final class ActiveRouteViewModel {
         navigationSnapshot = nil
         elevationProfile = nil
         displayTrack = []
+        displayTrackSpeeds = []
+        displaySpeedEMA = nil
         rejoinGuidance = nil
         previewCoordinate = nil
         gpsAcquisitionState = .idle
@@ -682,11 +690,15 @@ final class ActiveRouteViewModel {
         recording.elevationGainMeters = elevationGainMeters
         recording.elapsedSeconds = clock.elapsed()
 
+        let previous = recording.trackPoints.dropLast().last
+        displaySpeedEMA = Self.smoothedSpeed(displaySpeedEMA, adding: point, after: previous)
+
         if let last = displayTrack.last,
            MapMath.haversineMeters(from: last, to: point.coordinate) < Self.displayTrackSpacingMeters {
             return
         }
         displayTrack.append(point.coordinate)
+        displayTrackSpeeds.append(displaySpeedEMA)
     }
 
     private func updateOffRouteEvents(update: RouteNavigationUpdate, coordinate: GeoCoordinate) {
@@ -900,15 +912,48 @@ final class ActiveRouteViewModel {
         navigationSnapshot = engine.makeSnapshot(routeId: route.id, coordinate: smoothed, speed: nil, update: update)
     }
 
-    private static func thinnedTrack(_ coordinates: [GeoCoordinate]) -> [GeoCoordinate] {
-        var result: [GeoCoordinate] = []
-        result.reserveCapacity(coordinates.count / 2)
-        for coordinate in coordinates {
-            if let last = result.last, MapMath.haversineMeters(from: last, to: coordinate) < displayTrackSpacingMeters {
+    /// The display track and its smoothed speeds, rebuilt from recorded points after a relaunch.
+    private static func thinnedTrack(_ points: [TrackPoint]) -> ([GeoCoordinate], [Double?]) {
+        var coordinates: [GeoCoordinate] = []
+        var speeds: [Double?] = []
+        coordinates.reserveCapacity(points.count / 2)
+        speeds.reserveCapacity(points.count / 2)
+        var ema: Double?
+        var previous: TrackPoint?
+        for point in points {
+            ema = smoothedSpeed(ema, adding: point, after: previous)
+            previous = point
+            if let last = coordinates.last, MapMath.haversineMeters(from: last, to: point.coordinate) < displayTrackSpacingMeters {
                 continue
             }
-            result.append(coordinate)
+            coordinates.append(point.coordinate)
+            speeds.append(ema)
         }
-        return result
+        return (coordinates, speeds)
+    }
+
+    /// Exponential moving average of speed, so GPS noise doesn't flicker the track colors.
+    private static func smoothedSpeed(_ current: Double?, adding point: TrackPoint, after previous: TrackPoint?) -> Double? {
+        var speed = point.speedMetersPerSecond.flatMap { $0 >= 0 && $0.isFinite ? $0 : nil }
+        if speed == nil, let previous {
+            let dt = point.timestamp.timeIntervalSince(previous.timestamp)
+            if dt > 0, dt <= TrackSegmentSplitter.defaultTimeGapSeconds {
+                speed = MapMath.haversineMeters(from: previous.coordinate, to: point.coordinate) / dt
+            }
+        }
+        guard let speed else { return current }
+        guard let current else { return speed }
+        return current + 0.3 * (speed - current)
+    }
+
+    /// Average moving speed: the reference the live track colors are relative to.
+    var trackColorReferenceSpeed: Double? {
+        movingSeconds > 30 ? gpsDistanceMeters / movingSeconds : nil
+    }
+
+    /// Color level of each display-track point, or nil while there's no reference yet.
+    var displayTrackSpeedLevels: [Int?] {
+        let reference = trackColorReferenceSpeed
+        return displayTrackSpeeds.map { LiveSpeedColoring.level(speed: $0, averageSpeed: reference) }
     }
 }

@@ -1,3 +1,4 @@
+import RouteTraceShared
 import SwiftUI
 
 enum RouteAppearance {
@@ -65,6 +66,14 @@ enum RouteAppearance {
     static let routeColor = Color.blue
     /// The recorded track.
     static let trackColor = Color.green
+
+    /// Track color for a live speed level: red well below your average, green well above it.
+    /// Without a level (no average yet), the plain track color.
+    static func trackColor(speedLevel level: Int?) -> Color {
+        guard let level else { return trackColor }
+        let fraction = Double(level) / Double(LiveSpeedColoring.levelCount - 1)
+        return Color(hue: 0.33 * fraction, saturation: 0.9, brightness: 0.95)
+    }
 
     /// Top-leading controls — keep clear of large corner radius.
     static let watchCornerClearance: CGFloat = 12

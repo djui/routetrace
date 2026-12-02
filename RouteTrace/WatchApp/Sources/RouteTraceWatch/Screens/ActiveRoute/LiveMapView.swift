@@ -104,7 +104,8 @@ struct LiveMapView: View {
                 uiState: uiState,
                 tileStore: offlineTileStore,
                 isInteractive: isFocused,
-                headingUp: headingUp
+                headingUp: headingUp,
+                colorsTrackBySpeed: preferences.colorsTrackBySpeed
             )
             .overlay(alignment: .bottomLeading) {
                 if offlineTileStore == nil {
@@ -119,7 +120,8 @@ struct LiveMapView: View {
                 uiState: uiState,
                 tileStore: nil,
                 isInteractive: isFocused,
-                headingUp: headingUp
+                headingUp: headingUp,
+                colorsTrackBySpeed: preferences.colorsTrackBySpeed
             )
         }
     }
@@ -135,10 +137,12 @@ struct LiveMapView: View {
                 OutlinedRoutePolyline(coordinates: split.remaining, color: RouteAppearance.routeColor)
 
                 if viewModel.displayTrack.count >= 2 {
-                    OutlinedRoutePolyline(
-                        coordinates: viewModel.displayTrack.map(ActiveRouteMapOverlay.clLocation),
-                        color: RouteAppearance.trackColor
-                    )
+                    let track = viewModel.displayTrack.map(ActiveRouteMapOverlay.clLocation)
+                    if preferences.colorsTrackBySpeed, track.count == viewModel.displayTrackSpeeds.count {
+                        SpeedColoredTrackPolylines(coordinates: track, levels: viewModel.displayTrackSpeedLevels)
+                    } else {
+                        OutlinedRoutePolyline(coordinates: track, color: RouteAppearance.trackColor)
+                    }
                 }
 
                 if let display = viewModel.upcomingCueDisplay {
