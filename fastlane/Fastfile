@@ -31,6 +31,19 @@ def bump_build_number(api_key: nil)
   end
 end
 
+# MARKETING_VERSION wins; otherwise a vX.Y.Z tag push sets it. Passed to xcodebuild as a
+# build setting, so it overrides every target's MARKETING_VERSION. Nil keeps the project's.
+def marketing_version
+  version = ENV["MARKETING_VERSION"].to_s.strip.delete_prefix("v")
+  if version.empty? && ENV["GITHUB_REF_TYPE"] == "tag"
+    version = ENV["GITHUB_REF_NAME"].to_s.delete_prefix("v")
+  end
+  return nil if version.empty?
+
+  UI.user_error!("Marketing version must look like 1.2 or 1.2.3, got #{version.inspect}") unless version.match?(/\A\d+\.\d+(\.\d+)?\z/)
+  version
+end
+
 def export_options
   "ExportOptions.plist"
 end
@@ -40,12 +53,15 @@ end
 def signing_xcargs
   key_path = File.join(Dir.tmpdir, "AuthKey_routetrace.p8")
   File.write(key_path, Base64.decode64(ENV.fetch("APP_STORE_CONNECT_API_KEY")), perm: 0o600)
-  [
+  args = [
     "-allowProvisioningUpdates",
     "-authenticationKeyPath", key_path,
     "-authenticationKeyID", ENV.fetch("APP_STORE_CONNECT_API_KEY_ID"),
     "-authenticationKeyIssuerID", ENV.fetch("APP_STORE_CONNECT_ISSUER_ID")
-  ].shelljoin
+  ]
+  version = marketing_version
+  args << "MARKETING_VERSION=#{version}" if version
+  args.shelljoin
 end
 
 platform :ios do

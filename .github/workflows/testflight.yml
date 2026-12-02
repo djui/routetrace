@@ -7,6 +7,10 @@ on:
         description: "Optional build number override (defaults to auto-increment)"
         required: false
         type: string
+      marketing_version:
+        description: "Optional marketing version, e.g. 0.4.1 (defaults to the tag on tag pushes, else the project's)"
+        required: false
+        type: string
   push:
     tags:
       - "v*"
@@ -43,6 +47,7 @@ jobs:
           APP_STORE_CONNECT_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
           APP_STORE_CONNECT_API_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
           BUILD_NUMBER: ${{ github.event.inputs.build_number }}
+          MARKETING_VERSION: ${{ github.event.inputs.marketing_version }}
           CI: true
         run: bundle exec fastlane beta
 
