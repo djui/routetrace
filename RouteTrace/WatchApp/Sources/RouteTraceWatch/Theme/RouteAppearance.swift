@@ -23,24 +23,9 @@ enum RouteAppearance {
         .primary
     }
 
-    static var pageDotInactive: Color {
-        Color.secondary.opacity(0.45)
-    }
-
-    static func pageDotActive(for page: RoutePage) -> Color {
-        switch page {
-        case .controls:
-            .orange
-        case .liveMap:
-            .blue
-        case .directions:
-            .green
-        case .altitude:
-            .cyan
-        case .metrics:
-            Color.primary
-        }
-    }
+    /// System-style page dots: white for the current page, dim for the rest.
+    static let pageDotActive = Color.white
+    static let pageDotInactive = Color.white.opacity(0.35)
 
     static func offlineMapCanvas(for colorScheme: ColorScheme) -> Color {
         switch colorScheme {

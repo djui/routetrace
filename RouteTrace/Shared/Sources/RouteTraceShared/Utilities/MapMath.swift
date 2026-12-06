@@ -88,16 +88,30 @@ public enum MapMath {
         searchWindow: Int = 80,
         preferEarliestWithinMeters: Double = 0
     ) -> NearestSegmentResult? {
-        guard route.count >= 2 else { return nil }
+        let candidates = polylineCandidates(
+            to: location,
+            route: route,
+            searchStartIndex: searchStartIndex,
+            searchWindow: searchWindow
+        )
+        return bestCandidate(in: candidates, preferEarliestWithinMeters: preferEarliestWithinMeters)
+    }
+
+    /// The projection of `location` onto every segment in the window, in route order.
+    public static func polylineCandidates(
+        to location: GeoCoordinate,
+        route: [RoutePoint],
+        searchStartIndex: Int = 0,
+        searchWindow: Int = 80
+    ) -> [NearestSegmentResult] {
+        guard route.count >= 2 else { return [] }
 
         let start = min(max(0, searchStartIndex), route.count - 2)
         let end = min(route.count - 2, start + max(0, searchWindow))
-        guard start <= end else { return nil }
+        guard start <= end else { return [] }
 
         var candidates: [NearestSegmentResult] = []
         candidates.reserveCapacity(end - start + 1)
-        var bestDistance = Double.greatestFiniteMagnitude
-
         for index in start...end {
             let a = route[index].coordinate
             let b = route[index + 1].coordinate
@@ -112,14 +126,34 @@ public enum MapMath {
                 distanceMeters: distance,
                 distanceAlongRouteMeters: along
             ))
-            bestDistance = min(bestDistance, distance)
         }
+        return candidates
+    }
 
+    /// The closest candidate or, with a positive tolerance, the earliest pass of the route within
+    /// that margin of it.
+    ///
+    /// A pass is a local minimum of distance along consecutive segments. Taking the earliest
+    /// segment within the margin instead would lag behind on densely sampled routes, where the
+    /// segment just behind the runner is also within a few metres.
+    public static func bestCandidate<C: Collection>(
+        in candidates: C,
+        preferEarliestWithinMeters: Double = 0
+    ) -> NearestSegmentResult? where C.Element == NearestSegmentResult {
+        let items = Array(candidates)
+        guard let closest = items.min(by: { $0.distanceMeters < $1.distanceMeters }) else { return nil }
         let tolerance = max(0, preferEarliestWithinMeters)
-        if tolerance > 0 {
-            return candidates.first { $0.distanceMeters <= bestDistance + tolerance }
+        guard tolerance > 0 else { return closest }
+        for index in items.indices where items[index].distanceMeters <= closest.distanceMeters + tolerance {
+            let current = items[index]
+            let isContiguousNext = index + 1 < items.count
+                && items[index + 1].segmentIndex == current.segmentIndex + 1
+            if isContiguousNext, items[index + 1].distanceMeters < current.distanceMeters {
+                continue
+            }
+            return current
         }
-        return candidates.min { $0.distanceMeters < $1.distanceMeters }
+        return closest
     }
 
     private struct ProjectionResult {

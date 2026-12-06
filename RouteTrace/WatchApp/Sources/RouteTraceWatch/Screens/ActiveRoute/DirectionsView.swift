@@ -94,7 +94,7 @@ struct DirectionsView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 0) {
-                Text("Time")
+                Text("Workout")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Text(RouteFormatting.duration(viewModel.elapsedSeconds))

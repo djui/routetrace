@@ -10,10 +10,6 @@ enum RoutePage: Int, CaseIterable, Identifiable {
 
     var id: Int { rawValue }
 
-    var activeDotColor: Color {
-        RouteAppearance.pageDotActive(for: self)
-    }
-
     var supportsMapFocus: Bool {
         self == .liveMap
     }
@@ -36,6 +32,10 @@ final class ActiveRouteUIState {
     var mapSpan: Double = 0.012
     var altitudeCrownMeters: Double = 0
     var isAltitudeScrubbing: Bool = false
+    /// While on, the crown zooms the altitude chart instead of scrubbing it.
+    var isAltitudeZoomMode: Bool = false
+    /// 0 shows the whole route; 1 the closest zoom around the runner.
+    var altitudeZoomLevel: Double = 0
 
     var isMapFocus: Bool { interactionMode == .mapFocus }
 
@@ -54,17 +54,15 @@ final class ActiveRouteUIState {
 }
 
 struct ActiveRoutePageDots: View {
+    let pages: [RoutePage]
     let selectedPage: RoutePage
 
     var body: some View {
         HStack(spacing: 7) {
-            ForEach(RoutePage.allCases) { page in
+            ForEach(pages) { page in
                 Circle()
-                    .fill(page == selectedPage ? page.activeDotColor : RouteAppearance.pageDotInactive)
-                    .frame(
-                        width: page == selectedPage ? 6 : 5,
-                        height: page == selectedPage ? 6 : 5
-                    )
+                    .fill(page == selectedPage ? RouteAppearance.pageDotActive : RouteAppearance.pageDotInactive)
+                    .frame(width: 6, height: 6)
             }
         }
         .padding(.horizontal, 10)
@@ -112,6 +110,7 @@ private struct ConditionalPulseEffect: ViewModifier {
 struct ActiveRouteChrome<Content: View>: View {
     @Bindable var uiState: ActiveRouteUIState
     @Bindable var viewModel: ActiveRouteViewModel
+    let pages: [RoutePage]
 
     @Environment(WatchPreferences.self) private var preferences
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
@@ -205,7 +204,7 @@ struct ActiveRouteChrome<Content: View>: View {
                             .frame(maxWidth: .infinity)
                     }
 
-                    ActiveRoutePageDots(selectedPage: uiState.selectedPage)
+                    ActiveRoutePageDots(pages: pages, selectedPage: uiState.selectedPage)
                 }
                 .padding(.horizontal, RouteAppearance.watchOverlayHorizontalInset)
                 .padding(.bottom, RouteAppearance.watchEdgeInset)
@@ -229,7 +228,7 @@ struct ActiveRouteChrome<Content: View>: View {
 
             Spacer(minLength: 0)
 
-            ActiveRoutePageDots(selectedPage: uiState.selectedPage)
+            ActiveRoutePageDots(pages: pages, selectedPage: uiState.selectedPage)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 4)
@@ -279,19 +278,20 @@ struct RouteDistanceBubble: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            metricRow(symbol: "location.circle.fill", value: covered)
-            metricRow(symbol: "flag.fill", value: remaining)
+            // The same flags as the start and finish markers on the map: done since the start, left to the finish.
+            metricRow(symbol: "flag.fill", tint: .green, value: covered)
+            metricRow(symbol: "flag.checkered", tint: .red, value: remaining)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 4)
         .routeMapOverlayBackground(in: Capsule())
     }
 
-    private func metricRow(symbol: String, value: String) -> some View {
+    private func metricRow(symbol: String, tint: Color, value: String) -> some View {
         HStack(spacing: 4) {
             Image(systemName: symbol)
                 .font(.caption2)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(tint)
             Text(value)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(RouteAppearance.overlayText)

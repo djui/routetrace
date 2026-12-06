@@ -36,11 +36,11 @@ struct ActivitySummaryView: View {
 
                     Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
                         GridRow {
-                            summaryStat("Time", RouteFormatting.duration(viewModel.elapsedSeconds), tint: .yellow)
+                            summaryStat("Workout", RouteFormatting.duration(viewModel.elapsedSeconds), tint: .yellow)
                             summaryStat("Distance", RouteFormatting.distance(viewModel.gpsDistanceMeters))
                         }
                         GridRow {
-                            summaryStat("Active", RouteFormatting.duration(viewModel.movingSeconds), tint: .green)
+                            summaryStat("Moving", RouteFormatting.duration(viewModel.movingSeconds), tint: .green)
                             summaryStat("Total", RouteFormatting.duration(viewModel.totalSeconds))
                         }
                         GridRow {

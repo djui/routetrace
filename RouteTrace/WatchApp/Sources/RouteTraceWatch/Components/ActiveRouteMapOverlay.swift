@@ -282,7 +282,7 @@ struct OutlinedRoutePolylines: MapContent {
 /// The recorded track with one outline underneath and each speed run in its own color.
 struct SpeedColoredTrackPolylines: MapContent {
     let coordinates: [CLLocationCoordinate2D]
-    let levels: [Int?]
+    let runs: [LiveSpeedColorRuns.Run]
 
     var body: some MapContent {
         if coordinates.count >= 2 {
@@ -291,7 +291,7 @@ struct SpeedColoredTrackPolylines: MapContent {
                     RouteAppearance.routeOutlineColor,
                     style: StrokeStyle(lineWidth: RouteAppearance.routeOutlineWidth, lineCap: .round, lineJoin: .round)
                 )
-            ForEach(Array(LiveSpeedColoring.runs(levels: levels).enumerated()), id: \.offset) { _, run in
+            ForEach(Array(runs.enumerated()), id: \.offset) { _, run in
                 MapPolyline(coordinates: Array(coordinates[run.range]))
                     .stroke(
                         RouteAppearance.trackColor(speedLevel: run.level),

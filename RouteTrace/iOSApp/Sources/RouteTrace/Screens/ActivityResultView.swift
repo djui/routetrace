@@ -15,7 +15,10 @@ struct ActivityResultView: View {
     @State private var showDeleteConfirmation = false
     @State private var showRenameAlert = false
     @State private var editedActivityTitle = ""
-    @State private var isMapFullscreenPresented = false
+    /// The map fills the screen and can be panned; the figures are put away.
+    @State private var isMapExpanded = false
+    /// How far the figures have scrolled up over the map.
+    @State private var scrollOffset: CGFloat = 0
     @State private var errorMessage: String?
     /// The route this activity followed, if it's still in the library.
     @State private var linkedRoute: RouteEntity?
@@ -34,26 +37,48 @@ struct ActivityResultView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                heroMap
-                VStack(alignment: .leading, spacing: 16) {
-                    summaryCard
-                    zonesSection
-                    chartsSection
+        ZStack(alignment: .top) {
+            mapBackground
+
+            if !isMapExpanded {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        heroHeader
+                        VStack(alignment: .leading, spacing: 16) {
+                            summaryCard
+                            zonesSection
+                            chartsSection
+                        }
+                        .padding(.horizontal)
+                    }
+                    .padding(.bottom, 28)
                 }
-                .padding(.horizontal)
+                .ignoresSafeArea(edges: .top)
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    geometry.contentOffset.y + geometry.contentInsets.top
+                } action: { _, offset in
+                    scrollOffset = offset
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            .padding(.bottom, 28)
         }
-        .ignoresSafeArea(edges: .top)
         .background(Self.pageBackground)
         .toolbarBackground(.hidden, for: .navigationBar)
         .navigationTitle(activity.displayTitle)
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(isMapExpanded)
         .toolbar {
             // The title is in the hero; an empty principal keeps the bar clear over the map.
             ToolbarItem(placement: .principal) { Text(verbatim: "") }
+            if isMapExpanded {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        setMapExpanded(false)
+                    } label: {
+                        Label("Show Summary", systemImage: "arrow.down.right.and.arrow.up.left")
+                    }
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 ShareLink(
                     item: GPXDocument.storedActivity(id: activity.id, title: activity.displayTitle),
@@ -88,16 +113,6 @@ struct ActivityResultView: View {
         } message: {
             Text("This removes the activity from RouteTrace on this iPhone. Workouts saved to the Health app are not affected.")
         }
-        .fullScreenCover(isPresented: $isMapFullscreenPresented) {
-            RouteMapFullscreenView(
-                title: activity.displayTitle,
-                subtitle: "\(RouteFormatting.distance(summary.distanceMeters)) · \(RouteFormatting.duration(summary.elapsedSeconds))",
-                routePoints: plannedRoute,
-                trackPoints: recording?.trackPoints ?? [],
-                trackZones: recording?.workoutZones(for: .heartRate),
-                trackColoring: effectiveTrackColoring
-            )
-        }
         .alert("Couldn’t Complete Action", isPresented: Binding(
             get: { errorMessage != nil },
             set: { if !$0 { errorMessage = nil } }
@@ -120,10 +135,17 @@ struct ActivityResultView: View {
 
     // MARK: - Sections
 
-    /// Full-bleed map that fades into the page, with the headline figures over its lower edge,
-    /// in the manner of the Fitness app's workout summary.
-    private var heroMap: some View {
-        ZStack(alignment: .bottomLeading) {
+    /// How far the figures scroll before the map behind them has fully blurred and faded.
+    private static let mapFadeDistance: CGFloat = 360
+
+    private var mapFadeProgress: CGFloat {
+        isMapExpanded ? 0 : min(1, max(0, scrollOffset / Self.mapFadeDistance))
+    }
+
+    /// The map stays put behind the page and blurs and fades as the figures scroll up over it,
+    /// in the manner of the Fitness app's workout summary. Expanded, it fills the screen.
+    private var mapBackground: some View {
+        ZStack(alignment: .bottom) {
             Group {
                 if let recording {
                     RouteMapPreview(
@@ -132,41 +154,69 @@ struct ActivityResultView: View {
                         trackZones: recording.workoutZones(for: .heartRate),
                         trackColoring: effectiveTrackColoring,
                         routeColor: RouteDesign.routeColor.opacity(0.55),
+                        interactive: isMapExpanded,
                         // Flat: on 3D terrain the start and finish markers can sink out of view.
-                        mapStyle: .hybrid(elevation: .flat, pointsOfInterest: .excludingAll)
+                        mapStyle: .hybrid(elevation: .flat, pointsOfInterest: isMapExpanded ? .all : .excludingAll)
                     )
                     // Frame the track in the clear part of the map, above the fade.
                     .safeAreaPadding(.top, 90)
-                    .safeAreaPadding(.bottom, Self.heroFadeHeight)
+                    .safeAreaPadding(.bottom, isMapExpanded ? 40 : Self.heroFadeHeight)
                 } else {
                     Rectangle().fill(.quaternary)
                         .overlay { ProgressView() }
                 }
             }
-            .contentShape(Rectangle())
-            .onTapGesture { isMapFullscreenPresented = true }
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("Show activity map")
+            // Only the map blurs; blurring the fade too would leave a hard edge below it.
+            .blur(radius: mapFadeProgress * 24)
+            .opacity(1 - mapFadeProgress * 0.9)
 
-            // The fade: transparent over the map, solid page background at the bottom.
-            LinearGradient(
-                stops: [
-                    .init(color: Self.pageBackground.opacity(0), location: 0),
-                    .init(color: Self.pageBackground.opacity(0.8), location: 0.35),
-                    .init(color: Self.pageBackground.opacity(0.95), location: 0.6),
-                    .init(color: Self.pageBackground, location: 1)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: Self.heroFadeHeight + 80)
-            .allowsHitTesting(false)
+            if !isMapExpanded {
+                // The fade: transparent over the map, solid page background at the bottom.
+                LinearGradient(
+                    stops: [
+                        .init(color: Self.pageBackground.opacity(0), location: 0),
+                        .init(color: Self.pageBackground.opacity(0.8), location: 0.35),
+                        .init(color: Self.pageBackground.opacity(0.95), location: 0.6),
+                        .init(color: Self.pageBackground, location: 1)
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .frame(height: Self.heroFadeHeight + 80)
+                .allowsHitTesting(false)
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: isMapExpanded ? nil : Self.heroHeight)
+        .clipped()
+        .frame(maxHeight: .infinity, alignment: .top)
+        .ignoresSafeArea()
+    }
+
+    /// The clear top of the page, showing the map behind it, with the headline at its bottom.
+    private var heroHeader: some View {
+        ZStack(alignment: .bottomLeading) {
+            // Taps on the map show it on its own.
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture { setMapExpanded(true) }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel("Show activity map")
 
             heroHeadline
                 .padding(.horizontal, 20)
                 .padding(.bottom, 4)
         }
         .frame(height: Self.heroHeight)
+    }
+
+    private func setMapExpanded(_ expanded: Bool) {
+        guard recording != nil else { return }
+        withAnimation(.smooth(duration: 0.4)) {
+            isMapExpanded = expanded
+            if expanded { scrollOffset = 0 }
+        }
     }
 
     private var heroHeadline: some View {
