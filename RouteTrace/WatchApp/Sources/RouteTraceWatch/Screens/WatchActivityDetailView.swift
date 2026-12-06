@@ -24,11 +24,11 @@ struct WatchActivityDetailView: View {
 
                 Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 10) {
                     GridRow {
-                        stat("Time", RouteFormatting.duration(activity.elapsedSeconds), tint: .yellow)
+                        stat("Workout", RouteFormatting.duration(activity.elapsedSeconds), tint: .yellow)
                         stat("Distance", RouteFormatting.distance(summary.distanceMeters))
                     }
                     GridRow {
-                        stat("Active", RouteFormatting.duration(MovingTime.seconds(in: activity.trackPoints, activity: activity.activityKind)), tint: .green)
+                        stat("Moving", RouteFormatting.duration(MovingTime.seconds(in: activity.trackPoints, activity: activity.activityKind)), tint: .green)
                         stat("Total", RouteFormatting.duration((activity.endedAt ?? Date()).timeIntervalSince(activity.startedAt)))
                     }
                     GridRow {

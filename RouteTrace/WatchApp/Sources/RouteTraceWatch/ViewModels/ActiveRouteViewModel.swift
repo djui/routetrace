@@ -29,6 +29,8 @@ struct RouteElevationProfile: Equatable {
     }
 
     let samples: [Sample]
+    /// Finer samples for a zoomed-in chart.
+    let detailSamples: [Sample]
     let totalDistanceMeters: Double
     let minElevation: Double
     let maxElevation: Double
@@ -39,6 +41,7 @@ struct RouteElevationProfile: Equatable {
         }
         guard all.count >= 2 else { return nil }
         samples = ProfileDownsampler.downsample(all, maxCount: maxSamples)
+        detailSamples = ProfileDownsampler.downsample(all, maxCount: maxSamples * 8)
         totalDistanceMeters = route.navigationDistanceMeters
         minElevation = samples.map(\.elevationMeters).min() ?? 0
         maxElevation = samples.map(\.elevationMeters).max() ?? 1
@@ -97,6 +100,10 @@ final class ActiveRouteViewModel {
     private(set) var displayTrack: [GeoCoordinate] = []
     /// Smoothed speed at each `displayTrack` point, for coloring the track.
     private(set) var displayTrackSpeeds: [Double?] = []
+    /// Speed-color runs over `displayTrack`, kept up to date as points arrive.
+    private(set) var displayTrackColorRuns = LiveSpeedColorRuns()
+    /// The average speed the current color runs were leveled against.
+    private var colorRunsReferenceSpeed: Double?
     private var displaySpeedEMA: Double?
     private(set) var rejoinGuidance: RejoinGuidance?
     private(set) var elevationProfile: RouteElevationProfile?
@@ -224,6 +231,7 @@ final class ActiveRouteViewModel {
         elevationGainMeters = liveStats.elevationGainMeters
         (displayTrack, displayTrackSpeeds) = Self.thinnedTrack(recording.trackPoints)
         displaySpeedEMA = displayTrackSpeeds.last ?? nil
+        rebuildColorRuns()
 
         let engine = RouteNavigationEngine(routePackage: route)
         engine.restoreState(persisted.engineState)
@@ -348,6 +356,8 @@ final class ActiveRouteViewModel {
         displayTrack = []
         displayTrackSpeeds = []
         displaySpeedEMA = nil
+        displayTrackColorRuns = LiveSpeedColorRuns()
+        colorRunsReferenceSpeed = nil
         rejoinGuidance = nil
         activeOffRouteEvent = nil
         lastError = nil
@@ -474,6 +484,8 @@ final class ActiveRouteViewModel {
         displayTrack = []
         displayTrackSpeeds = []
         displaySpeedEMA = nil
+        displayTrackColorRuns = LiveSpeedColorRuns()
+        colorRunsReferenceSpeed = nil
         rejoinGuidance = nil
         previewCoordinate = nil
         gpsAcquisitionState = .idle
@@ -699,7 +711,38 @@ final class ActiveRouteViewModel {
         }
         displayTrack.append(point.coordinate)
         displayTrackSpeeds.append(displaySpeedEMA)
+        appendColorLevel(for: displaySpeedEMA)
     }
+
+    /// Levels the new point against the current average. The whole track is only releveled when
+    /// the average has drifted noticeably, so a long track isn't recolored on every fix.
+    private func appendColorLevel(for speed: Double?) {
+        let reference = trackColorReferenceSpeed
+        let drifted: Bool
+        switch (reference, colorRunsReferenceSpeed) {
+        case (nil, nil):
+            drifted = false
+        case let (current?, used?):
+            drifted = abs(current - used) / used > Self.colorReferenceDriftRatio
+        default:
+            drifted = true
+        }
+        if drifted || displayTrackColorRuns.pointCount != displayTrackSpeeds.count - 1 {
+            rebuildColorRuns()
+        } else {
+            displayTrackColorRuns.append(level: LiveSpeedColoring.level(speed: speed, averageSpeed: reference))
+        }
+    }
+
+    private func rebuildColorRuns() {
+        let reference = trackColorReferenceSpeed
+        colorRunsReferenceSpeed = reference
+        displayTrackColorRuns = LiveSpeedColorRuns(
+            levels: displayTrackSpeeds.map { LiveSpeedColoring.level(speed: $0, averageSpeed: reference) }
+        )
+    }
+
+    private static let colorReferenceDriftRatio = 0.05
 
     private func updateOffRouteEvents(update: RouteNavigationUpdate, coordinate: GeoCoordinate) {
         if update.isOffRoute {
@@ -949,11 +992,5 @@ final class ActiveRouteViewModel {
     /// Average moving speed: the reference the live track colors are relative to.
     var trackColorReferenceSpeed: Double? {
         movingSeconds > 30 ? gpsDistanceMeters / movingSeconds : nil
-    }
-
-    /// Color level of each display-track point, or nil while there's no reference yet.
-    var displayTrackSpeedLevels: [Int?] {
-        let reference = trackColorReferenceSpeed
-        return displayTrackSpeeds.map { LiveSpeedColoring.level(speed: $0, averageSpeed: reference) }
     }
 }

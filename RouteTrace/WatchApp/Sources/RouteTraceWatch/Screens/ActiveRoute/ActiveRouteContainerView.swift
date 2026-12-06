@@ -42,32 +42,60 @@ struct ActiveRouteContainerView: View {
         }
     }
 
-    private var carousel: some View {
-        ActiveRouteChrome(uiState: uiState, viewModel: viewModel) {
-            TabView(selection: $uiState.selectedPage) {
-                RouteControlsView(viewModel: viewModel)
-                    .tag(RoutePage.controls)
+    private var availablePages: [RoutePage] {
+        RoutePage.allCases.filter { page in
+            page != .altitude || viewModel.activityKind.showsElevation
+        }
+    }
 
-                LiveMapView(viewModel: viewModel, uiState: uiState)
-                    .tag(RoutePage.liveMap)
-
-                DirectionsView(viewModel: viewModel)
-                    .tag(RoutePage.directions)
-
-                if viewModel.activityKind.showsElevation {
-                    AltitudeProfileView(viewModel: viewModel, uiState: uiState)
-                        .tag(RoutePage.altitude)
-                }
-
-                MetricsView(
-                    viewModel: viewModel,
-                    uiState: uiState,
-                    carouselCrownFocus: $carouselCrownFocus
-                )
-                    .tag(RoutePage.metrics)
+    private var scrollPage: Binding<RoutePage?> {
+        Binding(
+            get: { uiState.selectedPage },
+            set: { page in
+                if let page { uiState.selectedPage = page }
             }
-            .tabViewStyle(.page(indexDisplayMode: .never))
-            .disabled(uiState.isMapFocus)
+        )
+    }
+
+    @ViewBuilder
+    private func pageView(for page: RoutePage) -> some View {
+        switch page {
+        case .controls:
+            RouteControlsView(viewModel: viewModel)
+        case .liveMap:
+            LiveMapView(viewModel: viewModel, uiState: uiState)
+        case .directions:
+            DirectionsView(viewModel: viewModel)
+        case .altitude:
+            AltitudeProfileView(viewModel: viewModel, uiState: uiState)
+        case .metrics:
+            MetricsView(
+                viewModel: viewModel,
+                uiState: uiState,
+                carouselCrownFocus: $carouselCrownFocus
+            )
+        }
+    }
+
+    private var carousel: some View {
+        ActiveRouteChrome(uiState: uiState, viewModel: viewModel, pages: availablePages) {
+            // A paging scroll view rather than a page-style TabView: the TabView sometimes
+            // stops writing swipes back to its selection, which froze the page dots while
+            // the pages kept moving. The scroll position follows what is actually on screen.
+            ScrollView(.horizontal) {
+                HStack(spacing: 0) {
+                    ForEach(availablePages) { page in
+                        pageView(for: page)
+                            .containerRelativeFrame([.horizontal, .vertical])
+                            .id(page)
+                    }
+                }
+                .scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging)
+            .scrollIndicators(.hidden)
+            .scrollPosition(id: scrollPage)
+            .scrollDisabled(uiState.isMapFocus)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onChange(of: uiState.selectedPage) { _, page in
@@ -88,7 +116,7 @@ struct ActiveRouteContainerView: View {
 
     @ViewBuilder
     private var focusedMapPage: some View {
-        ActiveRouteChrome(uiState: uiState, viewModel: viewModel) {
+        ActiveRouteChrome(uiState: uiState, viewModel: viewModel, pages: availablePages) {
             LiveMapView(viewModel: viewModel, uiState: uiState)
         }
     }

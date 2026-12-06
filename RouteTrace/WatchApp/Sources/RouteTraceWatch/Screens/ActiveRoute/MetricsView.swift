@@ -49,8 +49,10 @@ struct MetricsView: View {
                     Divider()
                         .padding(.vertical, 8)
 
-                    detailRow("Active", RouteFormatting.duration(viewModel.movingSeconds), "figure.walk.motion")
-                    detailRow("Total", RouteFormatting.duration(viewModel.totalSeconds), "clock")
+                    // The large yellow timer is workout time: manual pauses excluded.
+                    detailRow("Moving", RouteFormatting.duration(viewModel.movingSeconds), "figure.walk.motion")
+                    detailRow("Started", viewModel.recording.startedAt.formatted(date: .omitted, time: .shortened), "clock")
+                    detailRow("Since start", RouteFormatting.duration(viewModel.totalSeconds), "clock.arrow.circlepath")
                     detailRow("Remaining", RouteFormatting.distance(viewModel.navigationSnapshot?.distanceRemainingMeters ?? 0), "flag.checkered")
                     detailRow("Route", "\(Int((viewModel.progressFraction * 100).rounded()))%", "point.bottomleft.forward.to.point.topright.scurvepath")
                     if viewModel.activityKind.showsElevation {

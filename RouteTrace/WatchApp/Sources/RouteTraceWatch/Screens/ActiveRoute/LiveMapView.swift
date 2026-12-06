@@ -138,8 +138,8 @@ struct LiveMapView: View {
 
                 if viewModel.displayTrack.count >= 2 {
                     let track = viewModel.displayTrack.map(ActiveRouteMapOverlay.clLocation)
-                    if preferences.colorsTrackBySpeed, track.count == viewModel.displayTrackSpeeds.count {
-                        SpeedColoredTrackPolylines(coordinates: track, levels: viewModel.displayTrackSpeedLevels)
+                    if preferences.colorsTrackBySpeed, track.count == viewModel.displayTrackColorRuns.pointCount {
+                        SpeedColoredTrackPolylines(coordinates: track, runs: viewModel.displayTrackColorRuns.runs)
                     } else {
                         OutlinedRoutePolyline(coordinates: track, color: RouteAppearance.trackColor)
                     }

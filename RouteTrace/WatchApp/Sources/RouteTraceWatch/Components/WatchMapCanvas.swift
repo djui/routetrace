@@ -173,10 +173,10 @@ struct WatchMapCanvas: View {
         strokeRoute(units[max(0, splitIndex - 1)..<units.count], project: project, color: RouteAppearance.routeColor, in: &map)
 
         let track = geometry.trackUnits(for: viewModel.displayTrack)
-        if colorsTrackBySpeed, track.count == viewModel.displayTrackSpeeds.count {
+        if colorsTrackBySpeed, track.count == viewModel.displayTrackColorRuns.pointCount {
             // One outline for the whole track, then each speed run on top, so joints stay clean.
             strokeRoute(track[...], project: project, color: RouteAppearance.trackColor, in: &map)
-            for run in LiveSpeedColoring.runs(levels: viewModel.displayTrackSpeedLevels) {
+            for run in viewModel.displayTrackColorRuns.runs {
                 strokeRoute(
                     track[run.range],
                     project: project,

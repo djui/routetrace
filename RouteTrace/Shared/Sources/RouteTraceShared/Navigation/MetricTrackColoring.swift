@@ -183,3 +183,90 @@ public enum LiveSpeedColoring {
         return result
     }
 }
+
+/// Color runs of the live track, built one point at a time.
+///
+/// A level change only starts a new run once it has held for `minimumRunPoints` points, so speed
+/// noise doesn't chop a long track into thousands of tiny differently-colored pieces, each of
+/// which the Watch has to draw separately. Neighbouring runs share their boundary point.
+public struct LiveSpeedColorRuns: Sendable, Equatable {
+    public struct Run: Sendable, Equatable {
+        public var range: ClosedRange<Int>
+        public var level: Int?
+
+        public init(range: ClosedRange<Int>, level: Int?) {
+            self.range = range
+            self.level = level
+        }
+    }
+
+    /// About 50 m of track at the Watch's 4 m display spacing.
+    public static let defaultMinimumRunPoints = 12
+
+    public private(set) var runs: [Run] = []
+    public private(set) var pointCount = 0
+
+    private let minimumRunPoints: Int
+    private var pendingStart = 0
+    private var pendingCount = 0
+    private var pendingLevelSum = 0
+    private var pendingKnownCount = 0
+
+    public init(minimumRunPoints: Int = defaultMinimumRunPoints) {
+        self.minimumRunPoints = max(1, minimumRunPoints)
+    }
+
+    public init(levels: [Int?], minimumRunPoints: Int = defaultMinimumRunPoints) {
+        self.init(minimumRunPoints: minimumRunPoints)
+        for level in levels {
+            append(level: level)
+        }
+    }
+
+    /// Adds the next point. Like `LiveSpeedColoring.runs`, a step takes the level of the point it ends at.
+    public mutating func append(level: Int?) {
+        let index = pointCount
+        pointCount += 1
+        guard index > 0 else { return }
+        guard var last = runs.last else {
+            runs = [Run(range: 0...1, level: level)]
+            return
+        }
+
+        last.range = last.range.lowerBound...index
+        runs[runs.count - 1] = last
+
+        if level == last.level {
+            pendingCount = 0
+            return
+        }
+        if pendingCount == 0 {
+            pendingStart = index
+            pendingLevelSum = 0
+            pendingKnownCount = 0
+        }
+        pendingCount += 1
+        if let level {
+            pendingLevelSum += level
+            pendingKnownCount += 1
+        }
+        guard pendingCount >= minimumRunPoints else { return }
+
+        // The new level has held long enough: it starts where the change began.
+        let newLevel: Int? = pendingKnownCount > 0
+            ? Int((Double(pendingLevelSum) / Double(pendingKnownCount)).rounded())
+            : nil
+        pendingCount = 0
+        let splitPoint = pendingStart - 1
+        if splitPoint <= last.range.lowerBound {
+            runs[runs.count - 1].level = newLevel
+            if runs.count >= 2, runs[runs.count - 2].level == newLevel {
+                let merged = runs.removeLast()
+                runs[runs.count - 1].range = runs[runs.count - 1].range.lowerBound...merged.range.upperBound
+            }
+        } else {
+            runs[runs.count - 1].range = last.range.lowerBound...splitPoint
+            runs.append(Run(range: splitPoint...index, level: newLevel))
+        }
+    }
+}
