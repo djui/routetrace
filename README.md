@@ -107,6 +107,16 @@ Release builds archive the **RouteTrace** scheme (iOS app with embedded Watch ap
 | `APP_STORE_CONNECT_API_KEY_ID` | Key ID from App Store Connect |
 | `APP_STORE_CONNECT_ISSUER_ID` | Issuer ID from App Store Connect |
 | `APP_STORE_CONNECT_API_KEY` | Base64-encoded `.p8` key file (`base64 -i AuthKey_XXXX.p8 \| pbcopy`) |
+| `SIGNING_CERTIFICATE_P12` | Base64-encoded Apple Development certificate with its private key (see below) |
+| `SIGNING_CERTIFICATE_PASSWORD` | The password you gave the `.p12` export |
+
+Without the signing certificate, each CI run makes Xcode create a new Apple Development certificate, and builds start failing with "Your account has reached the maximum number of certificates". To export one for CI:
+
+1. In Xcode → Settings → Accounts → your team → Manage Certificates, create an **Apple Development** certificate if you have none.
+2. In Keychain Access, find it under My Certificates ("Apple Development: …"), expand it to check the private key is there, then right-click → Export as a `.p12` with a password.
+3. `base64 -i Certificates.p12 | pbcopy` and paste it into the `SIGNING_CERTIFICATE_P12` secret.
+
+Distribution signing stays cloud-managed; the API key covers it.
 
 The first TestFlight upload may prompt for export compliance and privacy answers in App Store Connect. HealthKit and background location usage may require additional review context.
 

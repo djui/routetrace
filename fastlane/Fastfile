@@ -64,6 +64,29 @@ def signing_xcargs
   args.shelljoin
 end
 
+# A fresh CI runner has no signing certificate, so automatic signing asks Apple for a new
+# Apple Development certificate on every run until the account hits its limit. With
+# SIGNING_CERTIFICATE_P12 set, import that one certificate instead and let Xcode reuse it.
+def import_signing_certificate
+  p12 = ENV["SIGNING_CERTIFICATE_P12"].to_s.strip
+  if p12.empty?
+    UI.important("SIGNING_CERTIFICATE_P12 is not set: Xcode will create a new development certificate for this build.")
+    return
+  end
+
+  path = File.join(Dir.tmpdir, "routetrace_signing.p12")
+  File.binwrite(path, Base64.decode64(p12))
+  # setup_ci creates this keychain, with an empty password, and makes it the default.
+  import_certificate(
+    certificate_path: path,
+    certificate_password: ENV["SIGNING_CERTIFICATE_PASSWORD"].to_s,
+    keychain_name: "fastlane_tmp_keychain",
+    keychain_password: ""
+  )
+ensure
+  File.delete(path) if path && File.exist?(path)
+end
+
 platform :ios do
   desc "Archive and export an App Store IPA (no upload)"
   lane :build do
@@ -80,7 +103,10 @@ platform :ios do
 
   desc "Build and upload to TestFlight"
   lane :beta do
-    setup_ci if ENV["CI"]
+    if ENV["CI"]
+      setup_ci
+      import_signing_certificate
+    end
     api_key = app_store_connect_api_key_from_env
     bump_build_number(api_key: api_key)
 
