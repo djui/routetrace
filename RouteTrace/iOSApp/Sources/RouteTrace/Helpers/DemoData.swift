@@ -209,9 +209,28 @@ enum DemoData {
             elevationGainMeters: route.elevationGainMeters,
             averageHeartRateBPM: heartRates.reduce(0, +) / Double(max(heartRates.count, 1)),
             plannedRoutePoints: route.route,
-            workoutZones: demoHeartRateZones(for: trackPoints).map { [$0] }
+            workoutZones: demoHeartRateZones(for: trackPoints).map { [$0] },
+            markers: demoMarkers(along: trackPoints)
         )
         _ = try? store.saveActivity(recording)
+    }
+
+    /// Two markers, a third and two thirds of the way along the track.
+    private static func demoMarkers(along trackPoints: [TrackPoint]) -> [ActivityMarker] {
+        guard trackPoints.count >= 3 else { return [] }
+        return [1, 2].map { index in
+            let point = trackPoints[trackPoints.count * index / 3]
+            let distance = zip(trackPoints, trackPoints.dropFirst())
+                .prefix(trackPoints.count * index / 3)
+                .reduce(0.0) { $0 + MapMath.haversineMeters(from: $1.0.coordinate, to: $1.1.coordinate) }
+            return ActivityMarker(
+                timestamp: point.timestamp,
+                coordinate: point.coordinate,
+                altitudeMeters: point.altitudeMeters,
+                distanceMeters: distance,
+                name: "Marker \(index)"
+            )
+        }
     }
 
     /// Zones like the ones Health computes for a fit adult, with the demo track's time in each.

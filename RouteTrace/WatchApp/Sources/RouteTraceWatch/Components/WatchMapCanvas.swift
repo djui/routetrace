@@ -196,6 +196,10 @@ struct WatchMapCanvas: View {
             drawEndpoint(at: project(last), symbol: "flag.checkered", color: .red, in: &map)
         }
 
+        for marker in viewModel.recording.markers ?? [] {
+            drawEndpoint(at: project(GeometryUnits.unit(for: marker.coordinate)), symbol: "mappin", color: .blue, in: &map)
+        }
+
         if let display = viewModel.upcomingCueDisplay {
             let unit = GeometryUnits.unit(for: display.cue.coordinate)
             drawTurnMarker(at: project(unit), kind: display.cue.kind, in: &map)

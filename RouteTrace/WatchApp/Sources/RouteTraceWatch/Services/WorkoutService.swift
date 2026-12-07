@@ -178,6 +178,17 @@ final class WorkoutService: NSObject {
         }
     }
 
+    /// Adds a marker event to the Health workout at the moment the user marked a spot.
+    func addMarker(at date: Date) {
+        guard let builder else { return }
+        let event = HKWorkoutEvent(type: .marker, dateInterval: DateInterval(start: date, duration: 0), metadata: nil)
+        builder.addWorkoutEvents([event]) { _, error in
+            if let error {
+                Self.logger.error("Adding a marker failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
     /// Queues a location for the Health route; they're inserted in batches, in order.
     func insertRouteLocation(_ location: CLLocation) {
         guard routeBuilder != nil else { return }

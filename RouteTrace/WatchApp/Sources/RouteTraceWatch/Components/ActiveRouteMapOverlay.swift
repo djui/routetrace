@@ -301,3 +301,20 @@ struct SpeedColoredTrackPolylines: MapContent {
         }
     }
 }
+
+/// A spot the user marked during the activity.
+struct ActivityMarkerPin: View {
+    var size: CGFloat = 14
+
+    var body: some View {
+        Circle()
+            .fill(.blue)
+            .frame(width: size, height: size)
+            .overlay(Circle().stroke(.white, lineWidth: 1.5))
+            .overlay(
+                Image(systemName: "mappin")
+                    .font(.system(size: size * 0.55, weight: .bold))
+                    .foregroundStyle(.white)
+            )
+    }
+}

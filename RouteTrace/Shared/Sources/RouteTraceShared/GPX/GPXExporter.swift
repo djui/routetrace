@@ -61,7 +61,25 @@ public enum GPXExporter {
             "  <metadata>",
             "    <name>\(escape(activity.displayTitle))</name>",
             "    <time>\(formatter.string(from: activity.startedAt))</time>",
-            "  </metadata>",
+            "  </metadata>"
+        ]
+
+        // GPX 1.1 requires waypoints before tracks.
+        for marker in activity.markers ?? [] {
+            lines.append("  <wpt lat=\"\(marker.coordinate.latitude)\" lon=\"\(marker.coordinate.longitude)\">")
+            if let altitude = marker.altitudeMeters {
+                lines.append("    <ele>\(altitude)</ele>")
+            }
+            lines += [
+                "    <time>\(formatter.string(from: marker.timestamp))</time>",
+                "    <name>\(escape(marker.name))</name>",
+                "    <sym>Flag, Blue</sym>",
+                "    <type>marker</type>",
+                "  </wpt>"
+            ]
+        }
+
+        lines += [
             "  <trk>",
             "    <name>\(escape(activity.displayTitle))</name>",
             "    <type>\(activity.activityKind.gpxTypeName)</type>"
