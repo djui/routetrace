@@ -17,8 +17,9 @@ struct ActivityResultView: View {
     @State private var editedActivityTitle = ""
     /// The map fills the screen and can be panned; the figures are put away.
     @State private var isMapExpanded = false
-    /// How far the figures have scrolled up over the map.
-    @State private var scrollOffset: CGFloat = 0
+    /// How far the figures have scrolled up over the map. Only the fade layer reads it, so
+    /// scrolling doesn't rebuild the map, the cards or the charts.
+    @State private var mapFade = MapFadeState()
     @State private var errorMessage: String?
     /// The route this activity followed, if it's still in the library.
     @State private var linkedRoute: RouteEntity?
@@ -58,7 +59,7 @@ struct ActivityResultView: View {
                 .onScrollGeometryChange(for: CGFloat.self) { geometry in
                     geometry.contentOffset.y + geometry.contentInsets.top
                 } action: { _, offset in
-                    scrollOffset = offset
+                    mapFade.update(scrollOffset: offset, fadeDistance: Self.mapFadeDistance)
                 }
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
@@ -139,10 +140,6 @@ struct ActivityResultView: View {
     /// How far the figures scroll before the map behind them has fully blurred and faded.
     private static let mapFadeDistance: CGFloat = 360
 
-    private var mapFadeProgress: CGFloat {
-        isMapExpanded ? 0 : min(1, max(0, scrollOffset / Self.mapFadeDistance))
-    }
-
     /// The map stays put behind the page and blurs and fades as the figures scroll up over it,
     /// in the manner of the Fitness app's workout summary. Expanded, it fills the screen.
     private var mapBackground: some View {
@@ -168,9 +165,13 @@ struct ActivityResultView: View {
                         .overlay { ProgressView() }
                 }
             }
-            // Only the map blurs; blurring the fade too would leave a hard edge below it.
-            .blur(radius: mapFadeProgress * 24)
-            .opacity(1.0 - Double(mapFadeProgress) * 0.9)
+            .overlay {
+                if !isMapExpanded {
+                    // A fixed blur faded in, rather than re-blurring the live map at a new
+                    // radius every frame.
+                    MapFadeOverlay(state: mapFade, background: Self.pageBackground)
+                }
+            }
 
             if !isMapExpanded {
                 // The fade: transparent over the map, solid page background at the bottom.
@@ -217,7 +218,7 @@ struct ActivityResultView: View {
         guard recording != nil else { return }
         withAnimation(.smooth(duration: 0.4)) {
             isMapExpanded = expanded
-            if expanded { scrollOffset = 0 }
+            if expanded { mapFade.reset() }
         }
     }
 
@@ -518,5 +519,40 @@ struct ActivityResultView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+/// Scroll-driven fade of the map behind the activity summary.
+@MainActor
+@Observable
+final class MapFadeState {
+    /// 0 with the map clear, 1 once the figures have scrolled up over it.
+    private(set) var progress: Double = 0
+
+    func update(scrollOffset: CGFloat, fadeDistance: CGFloat) {
+        // Steps of 1/60 are smooth to the eye and skip redundant updates while scrolling
+        // below the fade or past it.
+        let raw = min(1, max(0, Double(scrollOffset / fadeDistance)))
+        let stepped = (raw * 60).rounded() / 60
+        if stepped != progress { progress = stepped }
+    }
+
+    func reset() { progress = 0 }
+}
+
+/// Blurs and fades the map as the figures scroll over it.
+private struct MapFadeOverlay: View {
+    let state: MapFadeState
+    let background: Color
+
+    var body: some View {
+        let progress = state.progress
+        ZStack {
+            Rectangle().fill(.regularMaterial)
+                .opacity(min(1, progress * 1.6))
+            background
+                .opacity(progress * 0.9)
+        }
+        .allowsHitTesting(false)
     }
 }
