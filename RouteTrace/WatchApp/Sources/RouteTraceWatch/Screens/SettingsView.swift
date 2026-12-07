@@ -216,6 +216,9 @@ struct SettingsView: View {
 
     private var workoutSectionFooter: String {
         var text = "Turn off to navigate without heart rate or workout session overhead."
+        if preferences.useHealthKitWorkouts, WorkoutService.isRouteSharingDeniedInHealth {
+            text += " Workouts are saved without their map: allow Workout Routes for RouteTrace in the Health settings on your iPhone."
+        }
         if WorkoutService.supportsWorkoutZones {
             text += " Zone alerts tap when your heart rate settles in a new zone, using your zones from Health."
         }

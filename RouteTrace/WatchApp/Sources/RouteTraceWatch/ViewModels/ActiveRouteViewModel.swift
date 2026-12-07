@@ -275,6 +275,20 @@ final class ActiveRouteViewModel {
                 await workoutService.requestAuthorization(for: activityKind)
                 await workoutService.startWorkout(activityKind: activityKind, startDate: recording.startedAt)
             }
+            // The route builder starts empty after a relaunch; without this the Health
+            // workout's map would only show the part recorded since.
+            if workoutService.isSessionActive {
+                workoutService.backfillRoute(recording.trackPoints.map {
+                    Self.routeLocation(
+                        coordinate: $0.coordinate,
+                        altitudeMeters: $0.altitudeMeters,
+                        horizontalAccuracyMeters: $0.horizontalAccuracyMeters,
+                        courseDegrees: nil,
+                        speedMetersPerSecond: $0.speedMetersPerSecond,
+                        timestamp: $0.timestamp
+                    )
+                })
+            }
             if phase != .active {
                 workoutService.pauseWorkout()
             }
@@ -671,16 +685,14 @@ final class ActiveRouteViewModel {
         updateOffRouteEvents(update: update, coordinate: coordinate)
 
         if workoutService.status == .running {
-            let location = CLLocation(
-                coordinate: sample.coordinate,
-                altitude: sample.altitudeMeters ?? 0,
-                horizontalAccuracy: sample.horizontalAccuracyMeters,
-                verticalAccuracy: sample.altitudeMeters == nil ? -1 : 5,
-                course: sample.courseDegrees ?? -1,
-                speed: sample.speedMetersPerSecond ?? -1,
+            workoutService.insertRouteLocation(Self.routeLocation(
+                coordinate: coordinate,
+                altitudeMeters: sample.altitudeMeters,
+                horizontalAccuracyMeters: sample.horizontalAccuracyMeters,
+                courseDegrees: sample.courseDegrees,
+                speedMetersPerSecond: sample.speedMetersPerSecond,
                 timestamp: sample.timestamp
-            )
-            Task { await workoutService.insertRouteLocation(location) }
+            ))
         }
 
         for alert in alertTracker.alerts(for: snapshot, activity: activityKind, speedMetersPerSecond: currentSpeedMetersPerSecond) {
@@ -953,6 +965,26 @@ final class ActiveRouteViewModel {
             recordingAccuracyThresholdMeters: currentBatteryMode.gpsRecordingAccuracyMeters
         )
         navigationSnapshot = engine.makeSnapshot(routeId: route.id, coordinate: smoothed, speed: nil, update: update)
+    }
+
+    /// A location for the Health workout route.
+    private static func routeLocation(
+        coordinate: GeoCoordinate,
+        altitudeMeters: Double?,
+        horizontalAccuracyMeters: Double,
+        courseDegrees: Double?,
+        speedMetersPerSecond: Double?,
+        timestamp: Date
+    ) -> CLLocation {
+        CLLocation(
+            coordinate: CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude),
+            altitude: altitudeMeters ?? 0,
+            horizontalAccuracy: horizontalAccuracyMeters,
+            verticalAccuracy: altitudeMeters == nil ? -1 : 5,
+            course: courseDegrees ?? -1,
+            speed: speedMetersPerSecond ?? -1,
+            timestamp: timestamp
+        )
     }
 
     /// The display track and its smoothed speeds, rebuilt from recorded points after a relaunch.
