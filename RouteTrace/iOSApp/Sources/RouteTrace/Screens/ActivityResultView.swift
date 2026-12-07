@@ -168,7 +168,7 @@ struct ActivityResultView: View {
             }
             // Only the map blurs; blurring the fade too would leave a hard edge below it.
             .blur(radius: mapFadeProgress * 24)
-            .opacity(1 - mapFadeProgress * 0.9)
+            .opacity(1.0 - Double(mapFadeProgress) * 0.9)
 
             if !isMapExpanded {
                 // The fade: transparent over the map, solid page background at the bottom.
