@@ -60,6 +60,35 @@ public struct OffRouteEvent: Codable, Sendable, Identifiable, Hashable {
     }
 }
 
+/// A point the user marked during an activity (a viewpoint, a junction, a water source).
+///
+/// Exported as a GPX `<wpt>` and saved to HealthKit as a workout marker event.
+public struct ActivityMarker: Codable, Sendable, Identifiable, Hashable {
+    public let id: UUID
+    public let timestamp: Date
+    public let coordinate: GeoCoordinate
+    public let altitudeMeters: Double?
+    /// GPS distance covered when the marker was set.
+    public let distanceMeters: Double
+    public var name: String
+
+    public init(
+        id: UUID = UUID(),
+        timestamp: Date,
+        coordinate: GeoCoordinate,
+        altitudeMeters: Double? = nil,
+        distanceMeters: Double,
+        name: String
+    ) {
+        self.id = id
+        self.timestamp = timestamp
+        self.coordinate = coordinate
+        self.altitudeMeters = altitudeMeters
+        self.distanceMeters = distanceMeters
+        self.name = name
+    }
+}
+
 public struct ActivityRecording: Codable, Sendable, Identifiable {
     public let id: UUID
     public let routeId: UUID
@@ -80,6 +109,8 @@ public struct ActivityRecording: Codable, Sendable, Identifiable {
     public var workoutZones: [WorkoutZones]?
     /// Whether the route was followed end to start. `nil` in recordings from older versions.
     public var isReversed: Bool?
+    /// Points the user marked along the way. `nil` in recordings from older versions.
+    public var markers: [ActivityMarker]?
 
     public var isActive: Bool { endedAt == nil }
 
@@ -107,7 +138,8 @@ public struct ActivityRecording: Codable, Sendable, Identifiable {
         averageHeartRateBPM: Double? = nil,
         plannedRoutePoints: [RoutePoint]? = nil,
         workoutZones: [WorkoutZones]? = nil,
-        isReversed: Bool? = nil
+        isReversed: Bool? = nil,
+        markers: [ActivityMarker]? = nil
     ) {
         self.id = id
         self.routeId = routeId
@@ -125,6 +157,7 @@ public struct ActivityRecording: Codable, Sendable, Identifiable {
         self.plannedRoutePoints = plannedRoutePoints
         self.workoutZones = workoutZones
         self.isReversed = isReversed
+        self.markers = markers
     }
 
     /// Planned route points for the map overlay.

@@ -7,6 +7,8 @@ struct RouteControlsView: View {
 
     @Environment(WatchPreferences.self) private var preferences
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+    @State private var markerConfirmation: String?
+    @State private var markerConfirmationTask: Task<Void, Never>?
 
     var body: some View {
         if isLuminanceReduced {
@@ -27,6 +29,15 @@ struct RouteControlsView: View {
                     ) {
                         viewModel.togglePauseResume(preferences: preferences)
                     }
+
+                    controlButton(
+                        markerConfirmation ?? "Mark",
+                        systemImage: markerConfirmation == nil ? "mappin.and.ellipse" : "checkmark",
+                        tint: .blue
+                    ) {
+                        addMarker()
+                    }
+                    .disabled(viewModel.phase != .active && viewModel.phase != .paused)
 
                     controlButton("Lock", systemImage: "drop.fill", tint: .cyan) {
                         // Ignores taps from rain and sweat; turn the crown to unlock.
@@ -49,6 +60,21 @@ struct RouteControlsView: View {
             .padding(.horizontal, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .routeScreenBackground()
+        }
+    }
+
+    private func addMarker() {
+        guard let marker = viewModel.addMarker() else {
+            WKInterfaceDevice.current().play(.failure)
+            return
+        }
+        WKInterfaceDevice.current().play(.success)
+        markerConfirmation = marker.name.replacingOccurrences(of: "Marker ", with: "#")
+        markerConfirmationTask?.cancel()
+        markerConfirmationTask = Task {
+            try? await Task.sleep(for: .seconds(2))
+            guard !Task.isCancelled else { return }
+            markerConfirmation = nil
         }
     }
 

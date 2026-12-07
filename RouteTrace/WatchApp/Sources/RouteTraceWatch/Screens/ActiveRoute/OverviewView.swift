@@ -43,6 +43,12 @@ struct OverviewView: View {
                         }
                     }
 
+                    ForEach(viewModel.recording.markers ?? []) { marker in
+                        Annotation("", coordinate: ActiveRouteMapOverlay.clLocation(marker.coordinate)) {
+                            ActivityMarkerPin(size: compact ? 10 : 14)
+                        }
+                    }
+
                     if let current = viewModel.navigationSnapshot?.currentCoordinate {
                         Annotation("You", coordinate: ActiveRouteMapOverlay.clLocation(current)) {
                             Circle()

@@ -391,6 +391,37 @@ final class ActiveRouteViewModel {
         persistActivity()
     }
 
+    var markerCount: Int { recording.markers?.count ?? 0 }
+
+    /// Marks the current spot. Uses the latest GPS fix, or the last recorded point without one.
+    @discardableResult
+    func addMarker(at date: Date = Date()) -> ActivityMarker? {
+        guard phase == .active || phase == .paused else { return nil }
+        let coordinate: GeoCoordinate
+        let altitude: Double?
+        if let sample = locationService.lastSample {
+            coordinate = GeoCoordinate(latitude: sample.coordinate.latitude, longitude: sample.coordinate.longitude)
+            altitude = sample.altitudeMeters
+        } else if let point = recording.trackPoints.last {
+            coordinate = point.coordinate
+            altitude = point.altitudeMeters
+        } else {
+            return nil
+        }
+
+        let marker = ActivityMarker(
+            timestamp: date,
+            coordinate: coordinate,
+            altitudeMeters: altitude,
+            distanceMeters: gpsDistanceMeters,
+            name: "Marker \(markerCount + 1)"
+        )
+        recording.markers = (recording.markers ?? []) + [marker]
+        workoutService.addMarker(at: date)
+        persistActivity()
+        return marker
+    }
+
     func resume(preferences: WatchPreferences) {
         guard phase == .paused else { return }
         phase = .active

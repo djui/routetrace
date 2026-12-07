@@ -17,6 +17,8 @@ struct RouteMapPreview: View {
     private let finishCoordinate: CLLocationCoordinate2D?
     private let allCoordinates: [CLLocationCoordinate2D]
     private let isLoop: Bool
+    /// Spots marked during the activity.
+    private let markers: [ActivityMarker]
 
     var routeColor: Color = RouteDesign.routeColor
     var trackColor: Color = RouteDesign.trackColor
@@ -33,6 +35,7 @@ struct RouteMapPreview: View {
         trackPoints: [TrackPoint] = [],
         trackZones: WorkoutZones? = nil,
         trackColoring: TrackColorMetric = .heartRateZones,
+        markers: [ActivityMarker] = [],
         routeColor: Color = RouteDesign.routeColor,
         trackColor: Color = RouteDesign.trackColor,
         interactive: Bool = false,
@@ -68,6 +71,7 @@ struct RouteMapPreview: View {
             startCoordinate = routeCoordinates.first
             finishCoordinate = nil
         }
+        self.markers = markers
         self.routeColor = routeColor
         self.trackColor = trackColor
         self.interactive = interactive
@@ -137,6 +141,17 @@ struct RouteMapPreview: View {
                 .annotationTitles(.hidden)
             }
 
+            ForEach(markers) { marker in
+                Annotation(
+                    marker.name,
+                    coordinate: CLLocationCoordinate2D(latitude: marker.coordinate.latitude, longitude: marker.coordinate.longitude),
+                    anchor: .center
+                ) {
+                    EndpointMarker(kind: .marker)
+                }
+                .annotationTitles(interactive ? .automatic : .hidden)
+            }
+
             if !isLoop, let finish = finishCoordinate {
                 Annotation("Finish", coordinate: finish, anchor: .center) {
                     EndpointMarker(kind: .finish)
@@ -193,7 +208,7 @@ struct RouteMapPreview: View {
 }
 
 struct EndpointMarker: View {
-    enum Kind { case start, finish, loop }
+    enum Kind { case start, finish, loop, marker }
     let kind: Kind
 
     var body: some View {
@@ -214,6 +229,7 @@ struct EndpointMarker: View {
         switch kind {
         case .start, .loop: .green
         case .finish: .red
+        case .marker: .blue
         }
     }
 
@@ -222,6 +238,7 @@ struct EndpointMarker: View {
         case .start: "play.fill"
         case .finish: "flag.checkered"
         case .loop: "arrow.triangle.2.circlepath"
+        case .marker: "mappin"
         }
     }
 }

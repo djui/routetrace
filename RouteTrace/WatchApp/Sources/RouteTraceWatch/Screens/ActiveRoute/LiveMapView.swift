@@ -145,6 +145,12 @@ struct LiveMapView: View {
                     }
                 }
 
+                ForEach(viewModel.recording.markers ?? []) { marker in
+                    Annotation("", coordinate: ActiveRouteMapOverlay.clLocation(marker.coordinate)) {
+                        ActivityMarkerPin()
+                    }
+                }
+
                 if let display = viewModel.upcomingCueDisplay {
                     Annotation("", coordinate: ActiveRouteMapOverlay.clLocation(display.cue.coordinate)) {
                         TurnArrowMarker(kind: display.cue.kind, bearing: display.cue.bearingAfter, size: 28)

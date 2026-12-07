@@ -46,6 +46,7 @@ struct ActivityResultView: View {
                         heroHeader
                         VStack(alignment: .leading, spacing: 16) {
                             summaryCard
+                            markersSection
                             zonesSection
                             chartsSection
                         }
@@ -153,6 +154,7 @@ struct ActivityResultView: View {
                         trackPoints: recording.trackPoints,
                         trackZones: recording.workoutZones(for: .heartRate),
                         trackColoring: effectiveTrackColoring,
+                        markers: recording.markers ?? [],
                         routeColor: RouteDesign.routeColor.opacity(0.55),
                         interactive: isMapExpanded,
                         // Flat: on 3D terrain the start and finish markers can sink out of view.
@@ -385,6 +387,38 @@ struct ActivityResultView: View {
     private static let heroHeight: CGFloat = 520
     private static let heroFadeHeight: CGFloat = 220
     private static let pageBackground = Color(.systemGroupedBackground)
+
+    @ViewBuilder
+    private var markersSection: some View {
+        if let markers = recording?.markers, !markers.isEmpty {
+            VStack(alignment: .leading, spacing: 12) {
+                CardHeader(title: "Markers", systemImage: "mappin.and.ellipse", trailing: "\(markers.count)")
+                ForEach(markers) { marker in
+                    HStack(spacing: 12) {
+                        EndpointMarker(kind: .marker)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(marker.name)
+                                .font(.subheadline.weight(.semibold))
+                            Text(marker.timestamp.formatted(date: .omitted, time: .shortened))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 2) {
+                            Text(RouteFormatting.distance(marker.distanceMeters))
+                                .font(.subheadline.monospacedDigit())
+                            if let altitude = marker.altitudeMeters {
+                                Text(RouteFormatting.elevation(altitude))
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                }
+            }
+            .card()
+        }
+    }
 
     @ViewBuilder
     private var zonesSection: some View {

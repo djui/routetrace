@@ -606,6 +606,47 @@ final class RouteTraceSharedTests: XCTestCase {
         XCTAssertEqual(trksegCount, 1)
     }
 
+    func testGPXExportActivityWritesMarkersAsWaypointsBeforeTrack() {
+        let base = Date(timeIntervalSince1970: 1_700_000_000)
+        let activity = ActivityRecording(
+            routeId: UUID(),
+            routeName: "Markers",
+            startedAt: base,
+            activityKind: .hiking,
+            trackPoints: [
+                TrackPoint(timestamp: base, latitude: 48.8566, longitude: 2.3522, horizontalAccuracyMeters: 5)
+            ],
+            markers: [
+                ActivityMarker(
+                    timestamp: base.addingTimeInterval(60),
+                    coordinate: GeoCoordinate(latitude: 48.857, longitude: 2.353),
+                    altitudeMeters: 312,
+                    distanceMeters: 450,
+                    name: "Water & view"
+                )
+            ]
+        )
+        let gpx = GPXExporter.exportActivity(activity, route: nil)
+        XCTAssertTrue(gpx.contains("<wpt lat=\"48.857\" lon=\"2.353\">"))
+        XCTAssertTrue(gpx.contains("<ele>312.0</ele>"))
+        XCTAssertTrue(gpx.contains("<name>Water &amp; view</name>"))
+        XCTAssertTrue(gpx.contains("<type>marker</type>"))
+        let wpt = gpx.range(of: "<wpt")!.lowerBound
+        let trk = gpx.range(of: "<trk>")!.lowerBound
+        XCTAssertLessThan(wpt, trk)
+    }
+
+    func testActivityRecordingWithoutMarkersDecodes() throws {
+        let activity = ActivityRecording(routeId: UUID(), routeName: "Old", activityKind: .running)
+        var object = try JSONSerialization.jsonObject(with: JSONEncoder().encode(activity)) as! [String: Any]
+        object.removeValue(forKey: "markers")
+        let decoded = try JSONDecoder().decode(
+            ActivityRecording.self,
+            from: JSONSerialization.data(withJSONObject: object)
+        )
+        XCTAssertNil(decoded.markers)
+    }
+
     func testActivityRecordingPlannedRoutePointsRoundTrips() throws {
         let routePoints = [
             RoutePoint(id: 0, latitude: 48.8566, longitude: 2.3522, elevationMeters: nil, distanceFromStartMeters: 0, bearingDegrees: 0),
