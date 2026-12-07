@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import HealthKit
 import Observation
+import os
 import RouteTraceShared
 
 enum WorkoutServiceStatus: Sendable, Equatable {
@@ -27,6 +28,15 @@ final class WorkoutService: NSObject {
     private var workoutStartDate: Date?
     private var activityKind: ActivityKind = .running
     private var insertedLocationCount = 0
+    /// Locations waiting to go into the route builder, oldest first.
+    private var pendingRouteLocations: [CLLocation] = []
+    /// The latest batch insert; each waits for the one before, so batches land in order.
+    private var routeFlush: Task<Void, Never>?
+    /// Health refuses workout routes: "Workout Routes" is off in this app's Health permissions.
+    private(set) var isRouteSharingDenied = false
+
+    private static let logger = Logger(subsystem: "com.routetrace.watch", category: "Workout")
+    private static let routeBatchSize = 30
     /// Zone HealthKit last reported per metric; it only reports changes.
     private var reportedZoneIndices: [WorkoutZoneMetric: Int] = [:]
 
@@ -40,6 +50,12 @@ final class WorkoutService: NSObject {
         }
         #endif
         return false
+    }
+
+    /// Whether Health refuses this app's workout routes, so saved workouts would have no map.
+    static var isRouteSharingDeniedInHealth: Bool {
+        HKHealthStore.isHealthDataAvailable()
+            && HKHealthStore().authorizationStatus(for: HKSeriesType.workoutRoute()) == .sharingDenied
     }
 
     var isSessionActive: Bool {
@@ -162,13 +178,56 @@ final class WorkoutService: NSObject {
         }
     }
 
-    func insertRouteLocation(_ location: CLLocation) async {
-        guard let routeBuilder else { return }
-        do {
-            try await routeBuilder.insertRouteData([location])
-            insertedLocationCount += 1
-        } catch {
-            // A failed route sample doesn't invalidate the workout; keep recording.
+    /// Queues a location for the Health route; they're inserted in batches, in order.
+    func insertRouteLocation(_ location: CLLocation) {
+        guard routeBuilder != nil else { return }
+        pendingRouteLocations.append(location)
+        if pendingRouteLocations.count >= Self.routeBatchSize {
+            scheduleRouteFlush()
+        }
+    }
+
+    /// After a relaunch the route builder is new and empty: puts back what was recorded before,
+    /// ahead of anything queued since.
+    func backfillRoute(_ locations: [CLLocation]) {
+        guard routeBuilder != nil, !locations.isEmpty else { return }
+        let firstQueued = pendingRouteLocations.first?.timestamp ?? .distantFuture
+        pendingRouteLocations.insert(contentsOf: locations.filter { $0.timestamp < firstQueued }, at: 0)
+        scheduleRouteFlush()
+    }
+
+    @discardableResult
+    private func scheduleRouteFlush() -> Task<Void, Never> {
+        let previous = routeFlush
+        let flush = Task { @MainActor in
+            await previous?.value
+            await self.drainRouteLocations()
+        }
+        routeFlush = flush
+        return flush
+    }
+
+    private func drainRouteLocations() async {
+        while let routeBuilder, !pendingRouteLocations.isEmpty {
+            let batch = pendingRouteLocations
+            pendingRouteLocations.removeAll()
+            do {
+                try await routeBuilder.insertRouteData(batch)
+                insertedLocationCount += batch.count
+            } catch {
+                // Dropped rather than retried, so one bad batch can't stall the rest of the route.
+                if (error as? HKError)?.code == .errorAuthorizationDenied {
+                    isRouteSharingDenied = true
+                }
+                Self.logger.error("Route insert of \(batch.count) locations failed: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    private func refreshRouteSharingStatus() {
+        isRouteSharingDenied = Self.isRouteSharingDeniedInHealth
+        if isRouteSharingDenied {
+            Self.logger.error("Workout routes are not allowed in Health; the workout will have no map.")
         }
     }
 
@@ -198,8 +257,15 @@ final class WorkoutService: NSObject {
                 return recordedZones(builder: builder, workout: nil)
             }
 
+            await scheduleRouteFlush().value
             if let routeBuilder, insertedLocationCount > 0 {
-                _ = try? await routeBuilder.finishRoute(with: workout, metadata: [HKMetadataKeyWorkoutBrandName: title])
+                do {
+                    _ = try await routeBuilder.finishRoute(with: workout, metadata: [HKMetadataKeyWorkoutBrandName: title])
+                } catch {
+                    Self.logger.error("Saving the workout route failed: \(error.localizedDescription, privacy: .public)")
+                }
+            } else {
+                Self.logger.error("The workout has no route: no locations were inserted.")
             }
             status = .ready
             return recordedZones(builder: builder, workout: workout)
@@ -255,8 +321,11 @@ final class WorkoutService: NSObject {
         self.workoutStartDate = startDate
         self.activityKind = activityKind
         self.insertedLocationCount = 0
+        self.pendingRouteLocations = []
+        self.routeFlush = nil
         self.zones = [:]
         self.reportedZoneIndices = [:]
+        refreshRouteSharingStatus()
     }
 
     private func reset() {
@@ -265,6 +334,8 @@ final class WorkoutService: NSObject {
         routeBuilder = nil
         workoutStartDate = nil
         insertedLocationCount = 0
+        pendingRouteLocations = []
+        routeFlush = nil
         heartRateBPM = nil
         zones = [:]
         reportedZoneIndices = [:]
