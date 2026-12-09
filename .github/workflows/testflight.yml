@@ -18,7 +18,8 @@ on:
 jobs:
   upload:
     name: Build and upload to TestFlight
-    runs-on: macos-15
+    # App Store Connect requires the iOS 27 SDK from April 2027 (ITMS-90725).
+    runs-on: xcode-27
     timeout-minutes: 60
 
     steps:
@@ -26,10 +27,10 @@ jobs:
         uses: actions/checkout@v4
 
       # actool needs a watchOS simulator runtime matching the SDK to compile the Watch app's
-      # .icon asset. Xcode 26.0.1's SDK has none on this image; 26.3's watchOS 26.2 SDK does.
+      # .icon asset. Xcode 27.2 ships the watchOS 27.2 SDK and its simulator on this image.
       - name: Select Xcode
         run: |
-          sudo xcode-select -s /Applications/Xcode_26.3.app
+          sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
 
       - name: Set up Ruby
