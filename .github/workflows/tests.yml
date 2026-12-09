@@ -13,7 +13,7 @@ concurrency:
 jobs:
   swift-test:
     name: Shared package tests
-    runs-on: macos-15
+    runs-on: xcode-27
     timeout-minutes: 30
 
     steps:
@@ -22,11 +22,7 @@ jobs:
 
       - name: Select Xcode
         run: |
-          if [ -d "/Applications/Xcode_26.0.app" ]; then
-            sudo xcode-select -s /Applications/Xcode_26.0.app
-          elif [ -d "/Applications/Xcode_26.app" ]; then
-            sudo xcode-select -s /Applications/Xcode_26.app
-          fi
+          sudo xcode-select -s /Applications/Xcode_27.2.app
           xcodebuild -version
           swift --version
 
