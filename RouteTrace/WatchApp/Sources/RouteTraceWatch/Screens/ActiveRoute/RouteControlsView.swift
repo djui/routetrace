@@ -14,46 +14,46 @@ struct RouteControlsView: View {
         if isLuminanceReduced {
             ActiveRouteDimmedSummary(viewModel: viewModel)
         } else {
-            VStack(spacing: 10) {
+            VStack(spacing: 8) {
                 Text(RouteFormatting.duration(viewModel.elapsedSeconds))
                     .font(.system(.title3, design: .rounded, weight: .semibold))
                     .foregroundStyle(viewModel.isPaused ? .orange : .yellow)
                     .monospacedDigit()
-                    .padding(.top, 18)
+                    .padding(.top, 14)
 
-                HStack(spacing: 10) {
-                    controlButton(
-                        viewModel.isPaused ? "Resume" : "Pause",
-                        systemImage: viewModel.isPaused ? "play.fill" : "pause.fill",
-                        tint: viewModel.isPaused ? .green : .orange
-                    ) {
-                        viewModel.togglePauseResume(preferences: preferences)
+                // Two per row: three abreast squeezed the labels too narrow to read.
+                Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                    GridRow {
+                        controlButton(
+                            viewModel.isPaused ? "Resume" : "Pause",
+                            systemImage: viewModel.isPaused ? "play.fill" : "pause.fill",
+                            tint: viewModel.isPaused ? .green : .orange
+                        ) {
+                            viewModel.togglePauseResume(preferences: preferences)
+                        }
+
+                        controlButton(
+                            markerConfirmation ?? "Mark",
+                            systemImage: markerConfirmation == nil ? "mappin.and.ellipse" : "checkmark",
+                            tint: .blue
+                        ) {
+                            addMarker()
+                        }
+                        .disabled(viewModel.phase != .active && viewModel.phase != .paused)
                     }
 
-                    controlButton(
-                        markerConfirmation ?? "Mark",
-                        systemImage: markerConfirmation == nil ? "mappin.and.ellipse" : "checkmark",
-                        tint: .blue
-                    ) {
-                        addMarker()
-                    }
-                    .disabled(viewModel.phase != .active && viewModel.phase != .paused)
+                    GridRow {
+                        controlButton("Lock", systemImage: "drop.fill", tint: .cyan) {
+                            // Ignores taps from rain and sweat; turn the crown to unlock.
+                            WKInterfaceDevice.current().enableWaterLock()
+                        }
+                        .disabled(!viewModel.workoutService.isSessionActive)
 
-                    controlButton("Lock", systemImage: "drop.fill", tint: .cyan) {
-                        // Ignores taps from rain and sweat; turn the crown to unlock.
-                        WKInterfaceDevice.current().enableWaterLock()
+                        controlButton("Finish", systemImage: "flag.checkered", tint: .red, prominent: true) {
+                            viewModel.prepareSummary(preferences: preferences)
+                        }
                     }
-                    .disabled(!viewModel.workoutService.isSessionActive)
                 }
-
-                Button {
-                    viewModel.prepareSummary(preferences: preferences)
-                } label: {
-                    Label("Finish", systemImage: "flag.checkered")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                }
-                .routeGlassButton(prominent: true, tint: .red)
 
                 Spacer(minLength: 0)
             }
@@ -78,17 +78,25 @@ struct RouteControlsView: View {
         }
     }
 
-    private func controlButton(_ title: String, systemImage: String, tint: Color, action: @escaping () -> Void) -> some View {
+    private func controlButton(
+        _ title: String,
+        systemImage: String,
+        tint: Color,
+        prominent: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: systemImage)
                     .font(.title3.weight(.semibold))
                 Text(title)
-                    .font(.caption2.weight(.semibold))
+                    .font(.footnote.weight(.semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
             .frame(maxWidth: .infinity, minHeight: 52)
         }
-        .routeGlassButton(tint: tint)
+        .routeGlassButton(prominent: prominent, tint: tint)
         .buttonBorderShape(.roundedRectangle(radius: 16))
     }
 }

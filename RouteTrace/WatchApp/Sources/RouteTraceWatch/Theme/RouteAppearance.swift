@@ -137,12 +137,12 @@ extension View {
         }
     }
 
-    @ViewBuilder
+    /// Fades the background instead of branching on `isOpaque`: an `if`/`else` here changes the
+    /// view's identity, which rebuilt the paging scroll view mid-swipe and snapped it back.
     func conditionalRouteScreenBackground(isOpaque: Bool) -> some View {
-        if isOpaque {
-            routeScreenBackground()
-        } else {
-            self
+        background {
+            RouteScreenBackground()
+                .opacity(isOpaque ? 1 : 0)
         }
     }
 
