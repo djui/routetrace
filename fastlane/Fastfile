@@ -74,8 +74,17 @@ def import_signing_certificate
     return
   end
 
+  data = Base64.decode64(p12.gsub(/\s+/, ""))
+  # A secret pasted after a second `base64` round decodes to text rather than DER.
+  data = Base64.decode64(data) if data.start_with?("MI")
+  # A PKCS#12 file is a DER SEQUENCE, which starts with 0x30. Say what we got instead
+  # (size and first byte only) rather than let `security import` fail with "Unknown format".
+  unless data.bytesize > 100 && data.getbyte(0) == 0x30
+    UI.user_error!("SIGNING_CERTIFICATE_P12 does not decode to a .p12 file (#{data.bytesize} bytes, first byte 0x#{data.getbyte(0).to_i.to_s(16)}). Re-export it as described in the README.")
+  end
+
   path = File.join(Dir.tmpdir, "routetrace_signing.p12")
-  File.binwrite(path, Base64.decode64(p12))
+  File.binwrite(path, data)
   # setup_ci creates this keychain, with an empty password, and makes it the default.
   import_certificate(
     certificate_path: path,
@@ -83,6 +92,11 @@ def import_signing_certificate
     keychain_name: "fastlane_tmp_keychain",
     keychain_password: ""
   )
+  # import_certificate only logs a failed import; without the identity Xcode would quietly
+  # create a new development certificate, so stop here instead.
+  identities = sh("security find-identity -v -p codesigning fastlane_tmp_keychain-db", log: false)
+  UI.message(identities.lines.grep(/Apple Development|valid identities/).map { |l| l.sub(/[0-9A-F]{40}/, "<sha1>") }.join)
+  UI.user_error!("The signing certificate did not import; check SIGNING_CERTIFICATE_P12 and its password.") unless identities.include?("Apple Development")
 ensure
   File.delete(path) if path && File.exist?(path)
 end
