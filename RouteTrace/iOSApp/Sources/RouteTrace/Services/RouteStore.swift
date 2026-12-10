@@ -419,8 +419,19 @@ final class RouteStore: ObservableObject {
         guard let marker = recording.markers?.first(where: { $0.id == markerID }) else { return recording }
         guard marker.name != trimmed else { return recording }
 
-        let updated = recording.renamingMarker(markerID, to: trimmed)
-        let data = try RouteTracePayloadCoding.encode(updated)
+        return try saveRecording(recording.renamingMarker(markerID, to: trimmed), to: entity)
+    }
+
+    @discardableResult
+    func deleteMarker(_ markerID: UUID, in entity: ActivityEntity) throws -> ActivityRecording {
+        let recording = (try? entity.decodedRecording()) ?? entity.recording
+        guard recording.markers?.contains(where: { $0.id == markerID }) == true else { return recording }
+        return try saveRecording(recording.deletingMarker(markerID), to: entity)
+    }
+
+    /// Stores an edited recording in the entity and its file.
+    private func saveRecording(_ recording: ActivityRecording, to entity: ActivityEntity) throws -> ActivityRecording {
+        let data = try RouteTracePayloadCoding.encode(recording)
         entity.activityPayloadData = data
 
         let activityURL = RouteTracePaths.activitiesRoot
@@ -428,7 +439,7 @@ final class RouteStore: ObservableObject {
         try data.write(to: activityURL, options: .atomic)
 
         try context.save()
-        return updated
+        return recording
     }
 
     func deleteActivity(_ entity: ActivityEntity) throws {

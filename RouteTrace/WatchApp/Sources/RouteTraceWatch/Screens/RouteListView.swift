@@ -305,8 +305,6 @@ private struct RouteRowView: View {
                             Text("↑\(RouteFormatting.elevation(gain))")
                         }
                     }
-                } compactStats: {
-                    ListDistance(meters: route.distanceMeters, isLoop: isLoop)
                 }
                 .font(.caption2)
                 .foregroundStyle(.secondary)

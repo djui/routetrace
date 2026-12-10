@@ -16,7 +16,6 @@ struct ActivityResultView: View {
     @State private var showRenameAlert = false
     @State private var editedActivityTitle = ""
     @State private var markerBeingRenamed: ActivityMarker?
-    @State private var editedMarkerName = ""
     /// The map fills the screen and can be panned; the figures are put away.
     @State private var isMapExpanded = false
     /// How far the figures have scrolled up over the map. Only the fade layer reads it, so
@@ -132,20 +131,12 @@ struct ActivityResultView: View {
                 .disabled(editedActivityTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             Button("Cancel", role: .cancel) {}
         }
-        .alert(
-            "Rename Marker",
-            isPresented: Binding(
-                get: { markerBeingRenamed != nil },
-                set: { if !$0 { markerBeingRenamed = nil } }
-            ),
-            presenting: markerBeingRenamed
-        ) { marker in
-            TextField("Marker Name", text: $editedMarkerName)
-                .textInputAutocapitalization(.sentences)
-            Button("Save") { renameMarker(marker) }
-                .disabled(editedMarkerName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            Button("Cancel", role: .cancel) {}
-        }
+        // The name being typed lives in the modifier, so a keystroke doesn't redraw this page.
+        .modifier(MarkerEditAlert(
+            marker: $markerBeingRenamed,
+            onRename: renameMarker,
+            onDelete: deleteMarker
+        ))
         .task(id: activity.id) {
             await load()
         }
@@ -412,13 +403,12 @@ struct ActivityResultView: View {
                 CardHeader(title: "Markers", systemImage: "mappin.and.ellipse", trailing: "\(markers.count)")
                 ForEach(markers) { marker in
                     Button {
-                        editedMarkerName = marker.name
                         markerBeingRenamed = marker
                     } label: {
                         markerRow(marker)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityHint("Renames the marker")
+                    .accessibilityHint("Renames or deletes the marker")
                 }
             }
             .card()
@@ -547,9 +537,17 @@ struct ActivityResultView: View {
         }
     }
 
-    private func renameMarker(_ marker: ActivityMarker) {
+    private func renameMarker(_ marker: ActivityMarker, to name: String) {
         do {
-            recording = try routeStore.renameMarker(marker.id, in: activity, to: editedMarkerName)
+            recording = try routeStore.renameMarker(marker.id, in: activity, to: name)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func deleteMarker(_ marker: ActivityMarker) {
+        do {
+            recording = try routeStore.deleteMarker(marker.id, in: activity)
         } catch {
             errorMessage = error.localizedDescription
         }
@@ -596,5 +594,36 @@ private struct MapFadeOverlay: View {
                 .opacity(progress * 0.9)
         }
         .allowsHitTesting(false)
+    }
+}
+
+/// Renames or deletes a marker. Keeps the typed name to itself so typing stays fast.
+private struct MarkerEditAlert: ViewModifier {
+    @Binding var marker: ActivityMarker?
+    let onRename: (ActivityMarker, String) -> Void
+    let onDelete: (ActivityMarker) -> Void
+
+    @State private var name = ""
+
+    func body(content: Content) -> some View {
+        content
+            .alert(
+                "Marker",
+                isPresented: Binding(
+                    get: { marker != nil },
+                    set: { if !$0 { marker = nil } }
+                ),
+                presenting: marker
+            ) { marker in
+                TextField("Marker Name", text: $name)
+                    .textInputAutocapitalization(.sentences)
+                Button("Save") { onRename(marker, name) }
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                Button("Delete", role: .destructive) { onDelete(marker) }
+                Button("Cancel", role: .cancel) {}
+            }
+            .onChange(of: marker?.id) {
+                name = marker?.name ?? ""
+            }
     }
 }

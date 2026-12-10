@@ -188,6 +188,13 @@ public struct ActivityRecording: Codable, Sendable, Identifiable {
         }
         return copy
     }
+
+    /// A copy without the marker `markerID`. Unknown IDs leave it unchanged.
+    public func deletingMarker(_ markerID: UUID) -> ActivityRecording {
+        var copy = self
+        copy.markers = markers?.filter { $0.id != markerID }
+        return copy
+    }
 }
 
 public enum SpeedDisplayMode: String, Codable, Sendable, CaseIterable, Identifiable {
