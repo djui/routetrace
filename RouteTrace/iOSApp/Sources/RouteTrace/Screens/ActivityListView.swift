@@ -184,10 +184,11 @@ private struct ActivityRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            RouteShapeThumbnail(
-                coordinates: summary.thumbnail,
+            MapRouteThumbnail(
+                cacheKey: "activity-\(activity.id.uuidString)",
+                coordinates: summary.preview.coordinates,
                 color: RouteDesign.trackColor,
-                size: 58,
+                size: 64,
                 placeholderSymbol: activity.activityKind.systemImage
             )
 
@@ -196,22 +197,46 @@ private struct ActivityRow: View {
                     .font(.headline)
                     .lineLimit(2)
 
-                Text(activity.startedAt.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour().minute()))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                PlaceLine(
+                    coordinates: summary.preview.coordinates,
+                    isLoop: summary.preview.isLoop,
+                    prefix: activity.startedAt.formatted(.dateTime.day().month(.abbreviated).hour().minute())
+                )
 
-                HStack(spacing: 12) {
-                    Text(RouteFormatting.distance(summary.distanceMeters))
-                    Text(RouteFormatting.duration(summary.elapsedSeconds))
-                    Text(RouteFormatting.speedOrPace(
-                        summary.averageSpeedMetersPerSecond,
-                        mode: activity.activityKind.defaultSpeedDisplayMode
-                    ))
+                StatsWithProfile(profile: summary.preview.elevationProfile, color: RouteDesign.trackColor) {
+                    HStack(spacing: 8) {
+                        distance
+                        Text(RouteFormatting.duration(summary.elapsedSeconds))
+                        pace
+                    }
+                } compactStats: {
+                    HStack(spacing: 8) {
+                        distance
+                        pace
+                    }
                 }
                 .font(.subheadline.weight(.medium))
                 .monospacedDigit()
             }
         }
         .padding(.vertical, 4)
+    }
+
+    private var distance: some View {
+        HStack(spacing: 3) {
+            if summary.preview.isLoop {
+                Image(systemName: DistanceSymbol.name(isLoop: true))
+                    .imageScale(.small)
+                    .accessibilityLabel("Loop")
+            }
+            Text(RouteFormatting.distance(summary.distanceMeters))
+        }
+    }
+
+    private var pace: some View {
+        Text(RouteFormatting.speedOrPace(
+            summary.averageSpeedMetersPerSecond,
+            mode: activity.activityKind.defaultSpeedDisplayMode
+        ))
     }
 }
