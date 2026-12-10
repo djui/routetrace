@@ -64,7 +64,9 @@ struct RouteDetailView: View {
                     title: route.name,
                     subtitle: "\(RouteFormatting.distance(route.distanceMeters)) · \(RouteFormatting.elevation(route.elevationGainMeters)) ascent",
                     routePoints: routePackage.route,
-                    trackPoints: []
+                    trackPoints: [],
+                    elevationGainMeters: route.elevationGainMeters,
+                    elevationLossMeters: route.elevationLossMeters
                 )
             }
         }

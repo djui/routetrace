@@ -28,6 +28,8 @@ struct ProfileChart: View {
     let seriesName: String
     var height: CGFloat = 190
     var fillsArea = true
+    /// Where you are along the route, in metres, drawn as a red line and dot.
+    private let markerDistance: Double?
 
     /// Samples converted to display units: kilometres or miles, and metres or feet.
     private let points: [PlotPoint]
@@ -48,7 +50,8 @@ struct ProfileChart: View {
         valueUnit: ProfileValueUnit,
         height: CGFloat = 190,
         fillsArea: Bool = true,
-        maxPoints: Int = 300
+        maxPoints: Int = 300,
+        markerDistanceMeters: Double? = nil
     ) {
         let units = UnitPreference.shared.units
         let perValueUnit: Double
@@ -81,6 +84,19 @@ struct ProfileChart: View {
         let padding = max(maxValue - minValue, 10) * 0.12
         valueDomain = (minValue - padding)...(maxValue + padding)
         distanceDomain = 0...max(thinned.last?.distance ?? 1, 0.01)
+        markerDistance = markerDistanceMeters.map { $0 / units.metersPerDistanceUnit }
+    }
+
+    /// The profile at the marker, interpolated between the two samples around it.
+    private var markerPoint: (distance: Double, value: Double)? {
+        guard let markerDistance, let first = points.first, let last = points.last else { return nil }
+        let distance = min(max(markerDistance, first.distance), last.distance)
+        guard let upper = points.firstIndex(where: { $0.distance >= distance }) else { return nil }
+        guard upper > 0 else { return (distance, points[upper].value) }
+        let a = points[upper - 1], b = points[upper]
+        let span = b.distance - a.distance
+        let t = span > 0 ? (distance - a.distance) / span : 0
+        return (distance, a.value + (b.value - a.value) * t)
     }
 
     private var selectedPoint: PlotPoint? {
@@ -114,6 +130,20 @@ struct ProfileChart: View {
                 .foregroundStyle(color)
                 .lineStyle(StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
                 .interpolationMethod(.monotone)
+            }
+
+            if let markerPoint {
+                RuleMark(x: .value("You", markerPoint.distance))
+                    .foregroundStyle(Color.red.opacity(0.8))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5))
+
+                PointMark(
+                    x: .value("Distance", markerPoint.distance),
+                    y: .value(seriesName, markerPoint.value)
+                )
+                .foregroundStyle(.red)
+                .symbolSize(90)
+                .accessibilityLabel("Your position")
             }
 
             if let selectedPoint {
