@@ -22,4 +22,13 @@ struct MarkerRenameTests {
         let recording = ActivityRecording(routeId: UUID(), routeName: "Loop", activityKind: .running, markers: [marker("Marker 1")])
         #expect(recording.renamingMarker(UUID(), to: "X").markers == recording.markers)
     }
+
+    @Test func deletesOnlyTheChosenMarker() {
+        let first = marker("Marker 1")
+        let second = marker("Marker 2")
+        let recording = ActivityRecording(routeId: UUID(), routeName: "Loop", activityKind: .running, markers: [first, second])
+
+        #expect(recording.deletingMarker(first.id).markers?.map(\.id) == [second.id])
+        #expect(recording.deletingMarker(UUID()).markers == recording.markers)
+    }
 }

@@ -27,8 +27,6 @@ struct WatchActivityRowView: View {
                         ListDistance(meters: summary.distanceMeters, isLoop: summary.isLoop)
                         Text(RouteFormatting.duration(activity.elapsedSeconds))
                     }
-                } compactStats: {
-                    ListDistance(meters: summary.distanceMeters, isLoop: summary.isLoop)
                 }
                 .font(.caption2)
                 .foregroundStyle(.secondary)

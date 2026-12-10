@@ -223,32 +223,26 @@ struct ElevationSparkline: View {
     }
 }
 
-/// Figures followed by the elevation profile. Tries `stats`, then `compactStats`, with the
-/// profile; leaves the profile out last.
-struct StatsWithProfile<Stats: View, CompactStats: View>: View {
+/// Figures followed by the elevation profile, which takes whatever width is left and
+/// disappears when there is none.
+///
+/// No `ViewThatFits` here: inside a watchOS list row it measured the row over and over until
+/// the watchdog killed the app at launch (0x8BADF00D, scene-update).
+struct StatsWithProfile<Stats: View>: View {
     let profile: [Double]?
     var color: Color = RouteAppearance.routeColor
     @ViewBuilder let stats: Stats
-    @ViewBuilder let compactStats: CompactStats
 
     var body: some View {
-        if let profile {
-            ViewThatFits(in: .horizontal) {
-                row(stats, profile)
-                row(compactStats, profile)
-                stats.fixedSize()
-            }
-        } else {
-            stats.fixedSize()
-        }
-    }
-
-    private func row(_ figures: some View, _ profile: [Double]) -> some View {
         HStack(spacing: 5) {
-            figures.fixedSize()
-            ElevationSparkline(elevations: profile, color: color)
-                .frame(minWidth: 26, maxWidth: .infinity)
-                .frame(height: 12)
+            stats
+                .fixedSize()
+                .layoutPriority(1)
+            if let profile {
+                ElevationSparkline(elevations: profile, color: color)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 12)
+            }
         }
     }
 }

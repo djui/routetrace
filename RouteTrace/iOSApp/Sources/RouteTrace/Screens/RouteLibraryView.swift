@@ -13,6 +13,7 @@ struct RouteLibraryView: View {
 
     @State private var path = NavigationPath()
     @State private var searchText = ""
+    @State private var editMode: EditMode = .inactive
     @State private var isFileImporterPresented = false
     @State private var isCreatingRoute = false
     @State private var importItem: ImportItem?
@@ -53,6 +54,7 @@ struct RouteLibraryView: View {
             content
                 .navigationTitle("Routes")
                 .toolbar { toolbarContent }
+                .environment(\.editMode, $editMode)
                 .navigationDestination(for: UUID.self) { routeID in
                     if let route = routes.first(where: { $0.id == routeID }) {
                         RouteDetailView(route: route)
@@ -185,14 +187,20 @@ struct RouteLibraryView: View {
         } else {
             List {
                 ForEach(filteredRoutes) { route in
-                    NavigationLink(value: route.id) {
-                        RouteRow(
-                            route: route,
-                            preview: routeStore.rowPreview(for: route),
-                            buildProgress: routeStore.offlineBuilds[route.id],
-                            isBusy: busyRouteIDs.contains(route.id),
-                            showsWatchStatus: showsWatchStatus
-                        )
+                    let row = RouteRow(
+                        route: route,
+                        preview: routeStore.rowPreview(for: route),
+                        buildProgress: routeStore.offlineBuilds[route.id],
+                        isBusy: busyRouteIDs.contains(route.id),
+                        showsWatchStatus: showsWatchStatus
+                    )
+                    Group {
+                        // While reordering, only the drag handle shows: no chevron next to it.
+                        if editMode.isEditing {
+                            row
+                        } else {
+                            NavigationLink(value: route.id) { row }
+                        }
                     }
                     .contextMenu {
                         actionMenu(for: route)
@@ -235,6 +243,7 @@ struct RouteLibraryView: View {
                 .onMove(perform: moveAction)
             }
             .listStyle(.insetGrouped)
+            .environment(\.editMode, $editMode)
             .searchable(text: $searchText, prompt: "Search Routes")
             .overlay {
                 if filteredRoutes.isEmpty {
