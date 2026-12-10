@@ -15,6 +15,8 @@ struct ActivityResultView: View {
     @State private var showDeleteConfirmation = false
     @State private var showRenameAlert = false
     @State private var editedActivityTitle = ""
+    @State private var markerBeingRenamed: ActivityMarker?
+    @State private var editedMarkerName = ""
     /// The map fills the screen and can be panned; the figures are put away.
     @State private var isMapExpanded = false
     /// How far the figures have scrolled up over the map. Only the fade layer reads it, so
@@ -128,6 +130,20 @@ struct ActivityResultView: View {
                 .textInputAutocapitalization(.sentences)
             Button("Save") { renameActivity() }
                 .disabled(editedActivityTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Button("Cancel", role: .cancel) {}
+        }
+        .alert(
+            "Rename Marker",
+            isPresented: Binding(
+                get: { markerBeingRenamed != nil },
+                set: { if !$0 { markerBeingRenamed = nil } }
+            ),
+            presenting: markerBeingRenamed
+        ) { marker in
+            TextField("Marker Name", text: $editedMarkerName)
+                .textInputAutocapitalization(.sentences)
+            Button("Save") { renameMarker(marker) }
+                .disabled(editedMarkerName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             Button("Cancel", role: .cancel) {}
         }
         .task(id: activity.id) {
@@ -395,11 +411,32 @@ struct ActivityResultView: View {
             VStack(alignment: .leading, spacing: 12) {
                 CardHeader(title: "Markers", systemImage: "mappin.and.ellipse", trailing: "\(markers.count)")
                 ForEach(markers) { marker in
+                    Button {
+                        editedMarkerName = marker.name
+                        markerBeingRenamed = marker
+                    } label: {
+                        markerRow(marker)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Renames the marker")
+                }
+            }
+            .card()
+        }
+    }
+
+    private func markerRow(_ marker: ActivityMarker) -> some View {
                     HStack(spacing: 12) {
                         EndpointMarker(kind: .marker)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(marker.name)
-                                .font(.subheadline.weight(.semibold))
+                            HStack(spacing: 5) {
+                                Text(marker.name)
+                                    .font(.subheadline.weight(.semibold))
+                                Image(systemName: "pencil")
+                                    .font(.caption)
+                                    .foregroundStyle(.tertiary)
+                                    .accessibilityHidden(true)
+                            }
                             Text(marker.timestamp.formatted(date: .omitted, time: .shortened))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -415,10 +452,7 @@ struct ActivityResultView: View {
                             }
                         }
                     }
-                }
-            }
-            .card()
-        }
+                    .contentShape(Rectangle())
     }
 
     @ViewBuilder
@@ -508,6 +542,14 @@ struct ActivityResultView: View {
         do {
             try routeStore.deleteActivity(activity)
             dismiss()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func renameMarker(_ marker: ActivityMarker) {
+        do {
+            recording = try routeStore.renameMarker(marker.id, in: activity, to: editedMarkerName)
         } catch {
             errorMessage = error.localizedDescription
         }

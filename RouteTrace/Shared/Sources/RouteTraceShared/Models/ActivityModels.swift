@@ -176,6 +176,18 @@ public struct ActivityRecording: Codable, Sendable, Identifiable {
         copy.title = newTitle
         return copy
     }
+
+    /// A copy with the marker `markerID` renamed. Unknown IDs leave it unchanged.
+    public func renamingMarker(_ markerID: UUID, to newName: String) -> ActivityRecording {
+        var copy = self
+        copy.markers = markers?.map { marker in
+            guard marker.id == markerID else { return marker }
+            var renamed = marker
+            renamed.name = newName
+            return renamed
+        }
+        return copy
+    }
 }
 
 public enum SpeedDisplayMode: String, Codable, Sendable, CaseIterable, Identifiable {
