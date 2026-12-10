@@ -17,6 +17,7 @@ struct CreateRouteView: View {
     @State private var cameraPosition: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var draggedWaypoint: Int?
     @State private var importItem: ImportItem?
+    @State private var isPreparing = false
     @State private var errorMessage: String?
     @State private var locationManager = CLLocationManager()
 
@@ -31,9 +32,15 @@ struct CreateRouteView: View {
                         Button("Cancel", role: .cancel) { dismiss() }
                     }
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Next") { prepareImport() }
+                        if isPreparing {
+                            ProgressView()
+                        } else {
+                            Button("Next") {
+                                Task { await prepareImport() }
+                            }
                             .fontWeight(.semibold)
                             .disabled(!sketch.canSave || routingLegs > 0)
+                        }
                     }
                 }
         }
@@ -267,9 +274,15 @@ struct CreateRouteView: View {
 
     // MARK: Save
 
-    private func prepareImport() {
+    /// Looks up ground heights first so the route gets ascent, descent and an altitude profile.
+    /// Without a connection the route is still saved, just without elevation.
+    private func prepareImport() async {
+        isPreparing = true
+        defer { isPreparing = false }
         let name = "Drawn Route \(Date.now.formatted(.dateTime.day().month()))"
-        let data = sketch.gpxData(name: name)
+        let drawn = sketch
+        let elevations = await ElevationLookupService.elevations(along: drawn.path)
+        let data = drawn.gpxData(name: name, elevations: elevations)
         do {
             let parsed = try GPXParser().parse(data: data)
             let candidate = GPXImportCandidate(data: data, fileName: "\(name).gpx", parsed: parsed)
