@@ -14,6 +14,7 @@ struct RouteLibraryView: View {
     @State private var path = NavigationPath()
     @State private var searchText = ""
     @State private var isFileImporterPresented = false
+    @State private var isCreatingRoute = false
     @State private var importItem: ImportItem?
     @State private var isLoadingImport = false
     @State private var isShowingSettings = false
@@ -77,6 +78,11 @@ struct RouteLibraryView: View {
         .sheet(item: $importItem) { item in
             ImportRouteView(candidate: item.candidate) { entity in
                 importItem = nil
+                path.append(entity.id)
+            }
+        }
+        .fullScreenCover(isPresented: $isCreatingRoute) {
+            CreateRouteView { entity in
                 path.append(entity.id)
             }
         }
@@ -156,15 +162,24 @@ struct RouteLibraryView: View {
             ContentUnavailableView {
                 Label("No Routes Yet", systemImage: "point.bottomleft.forward.to.point.topright.scurvepath")
             } description: {
-                Text("Import a GPX file from Komoot, Strava, Garmin or any route planner. RouteTrace sends it to your Apple Watch for turn-by-turn navigation.")
+                Text("Draw a route on the map, or import a GPX file from Komoot, Strava, Garmin or any route planner. RouteTrace sends it to your Apple Watch for turn-by-turn navigation.")
             } actions: {
+                Button {
+                    isCreatingRoute = true
+                } label: {
+                    Label("Draw Route", systemImage: "scribble.variable")
+                        .padding(.horizontal, 8)
+                }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+
                 Button {
                     isFileImporterPresented = true
                 } label: {
                     Label("Import GPX File", systemImage: "square.and.arrow.down")
                         .padding(.horizontal, 8)
                 }
-                .buttonStyle(.glassProminent)
+                .buttonStyle(.glass)
                 .controlSize(.large)
             }
         } else {
@@ -239,10 +254,19 @@ struct RouteLibraryView: View {
             }
         }
         ToolbarItem(placement: .primaryAction) {
-            Button {
-                isFileImporterPresented = true
+            Menu {
+                Button {
+                    isCreatingRoute = true
+                } label: {
+                    Label("Draw Route", systemImage: "scribble.variable")
+                }
+                Button {
+                    isFileImporterPresented = true
+                } label: {
+                    Label("Import GPX File", systemImage: "square.and.arrow.down")
+                }
             } label: {
-                Label("Import GPX", systemImage: "plus")
+                Label("Add Route", systemImage: "plus")
             }
             .disabled(isLoadingImport)
         }
