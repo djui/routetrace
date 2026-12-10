@@ -78,6 +78,7 @@
 		3c7785d5518daf0ed8e7662f /* RouteTrace/Tests/ActivityKindTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 373af782170315164746cfd5 /* RouteTrace/Tests/ActivityKindTests.swift */; };
 		3f6ac241fb1aa24f382d52a8 /* RouteTrace/Tests/ElevationSamplingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3c92a65decd9e016cb8e691f /* RouteTrace/Tests/ElevationSamplingTests.swift */; };
 		38721d8b9a5f8465823690c1 /* RouteTrace/Tests/ListPreviewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3c2fee041dc8654f6a996e96 /* RouteTrace/Tests/ListPreviewTests.swift */; };
+		3bbc3f1b76ffa3fdf40bc083 /* RouteTrace/Tests/MarkerRenameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3a9e113f13572b6ee9c5f060 /* RouteTrace/Tests/MarkerRenameTests.swift */; };
 		3c63f53a1c3d71c5879753a6 /* RouteTrace/Tests/MetricTrackColoringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3b949726a1b939d7a21018ef /* RouteTrace/Tests/MetricTrackColoringTests.swift */; };
 		3b701e4614ceb874269140a7 /* RouteTrace/Tests/MovingTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32cc4aaef53744743a9b42c3 /* RouteTrace/Tests/MovingTimeTests.swift */; };
 		38c720dc7154e4b76c6a92fd /* RouteTrace/Tests/NavigationContinuityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3f2fb2456b52e0cf4ad4b251 /* RouteTrace/Tests/NavigationContinuityTests.swift */; };
@@ -163,6 +164,7 @@
 		3c92a65decd9e016cb8e691f /* RouteTrace/Tests/ElevationSamplingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/ElevationSamplingTests.swift; sourceTree = "<group>"; };
 		3bba35c8e4655f77b22000cb /* RouteTrace/Tests/Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; path = RouteTrace/Tests/Fixtures; sourceTree = "<group>"; };
 		3c2fee041dc8654f6a996e96 /* RouteTrace/Tests/ListPreviewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/ListPreviewTests.swift; sourceTree = "<group>"; };
+		3a9e113f13572b6ee9c5f060 /* RouteTrace/Tests/MarkerRenameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/MarkerRenameTests.swift; sourceTree = "<group>"; };
 		3b949726a1b939d7a21018ef /* RouteTrace/Tests/MetricTrackColoringTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/MetricTrackColoringTests.swift; sourceTree = "<group>"; };
 		32cc4aaef53744743a9b42c3 /* RouteTrace/Tests/MovingTimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/MovingTimeTests.swift; sourceTree = "<group>"; };
 		3f2fb2456b52e0cf4ad4b251 /* RouteTrace/Tests/NavigationContinuityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/NavigationContinuityTests.swift; sourceTree = "<group>"; };
@@ -422,6 +424,7 @@
 				373af782170315164746cfd5 /* RouteTrace/Tests/ActivityKindTests.swift */,
 				3c92a65decd9e016cb8e691f /* RouteTrace/Tests/ElevationSamplingTests.swift */,
 				3c2fee041dc8654f6a996e96 /* RouteTrace/Tests/ListPreviewTests.swift */,
+				3a9e113f13572b6ee9c5f060 /* RouteTrace/Tests/MarkerRenameTests.swift */,
 				3b949726a1b939d7a21018ef /* RouteTrace/Tests/MetricTrackColoringTests.swift */,
 				32cc4aaef53744743a9b42c3 /* RouteTrace/Tests/MovingTimeTests.swift */,
 				3f2fb2456b52e0cf4ad4b251 /* RouteTrace/Tests/NavigationContinuityTests.swift */,
@@ -753,6 +756,7 @@
 				3c7785d5518daf0ed8e7662f /* RouteTrace/Tests/ActivityKindTests.swift in Sources */,
 				3f6ac241fb1aa24f382d52a8 /* RouteTrace/Tests/ElevationSamplingTests.swift in Sources */,
 				38721d8b9a5f8465823690c1 /* RouteTrace/Tests/ListPreviewTests.swift in Sources */,
+				3bbc3f1b76ffa3fdf40bc083 /* RouteTrace/Tests/MarkerRenameTests.swift in Sources */,
 				3c63f53a1c3d71c5879753a6 /* RouteTrace/Tests/MetricTrackColoringTests.swift in Sources */,
 				3b701e4614ceb874269140a7 /* RouteTrace/Tests/MovingTimeTests.swift in Sources */,
 				38c720dc7154e4b76c6a92fd /* RouteTrace/Tests/NavigationContinuityTests.swift in Sources */,

@@ -408,6 +408,29 @@ final class RouteStore: ObservableObject {
         try context.save()
     }
 
+    /// Renames one of an activity's markers and returns the updated recording.
+    @discardableResult
+    func renameMarker(_ markerID: UUID, in entity: ActivityEntity, to name: String) throws -> ActivityRecording {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            throw RouteStoreError.emptyMarkerName
+        }
+        let recording = (try? entity.decodedRecording()) ?? entity.recording
+        guard let marker = recording.markers?.first(where: { $0.id == markerID }) else { return recording }
+        guard marker.name != trimmed else { return recording }
+
+        let updated = recording.renamingMarker(markerID, to: trimmed)
+        let data = try RouteTracePayloadCoding.encode(updated)
+        entity.activityPayloadData = data
+
+        let activityURL = RouteTracePaths.activitiesRoot
+            .appendingPathComponent("\(entity.id.uuidString).json")
+        try data.write(to: activityURL, options: .atomic)
+
+        try context.save()
+        return updated
+    }
+
     func deleteActivity(_ entity: ActivityEntity) throws {
         let activityURL = RouteTracePaths.activitiesRoot
             .appendingPathComponent("\(entity.id.uuidString).json")
@@ -659,6 +682,7 @@ enum RouteStoreError: Error, LocalizedError {
     case offlineBuildInProgress
     case emptyRouteName
     case emptyActivityTitle
+    case emptyMarkerName
 
     var errorDescription: String? {
         switch self {
@@ -676,6 +700,8 @@ enum RouteStoreError: Error, LocalizedError {
             "Route name cannot be empty."
         case .emptyActivityTitle:
             "Activity name cannot be empty."
+        case .emptyMarkerName:
+            "Marker name cannot be empty."
         }
     }
 }
