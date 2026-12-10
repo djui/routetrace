@@ -44,7 +44,6 @@
 		366326f90a2d02c75f2acde6 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/ActiveRouteMapOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34cf5d499bd02064db643aee /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/ActiveRouteMapOverlay.swift */; };
 		33c88159bf8ce19ad7da7824 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/AlwaysOnDisplay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 346533a09f3c85aa78e116ba /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/AlwaysOnDisplay.swift */; };
 		3208d7ec6a2d53257e9e3561 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/CloudRouteSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3e76419b806269e4ee911670 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/CloudRouteSyncView.swift */; };
-		372e5e0d50bfbdb230c74d51 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/ListRowPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36162a5264cc6b8860ae7433 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/ListRowPreview.swift */; };
 		338eb0f6c656db0ea47435c5 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/RoutePreviewMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31dc59a5ba3af16631ed24aa /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/RoutePreviewMap.swift */; };
 		3dab7163bf139d07df6a90fb /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/RouteShapeThumbnail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ac9fc5850c047b4daacaca2 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/RouteShapeThumbnail.swift */; };
 		36cfc6a4906b9744275f77eb /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/WatchMapCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32ccf418a032d6d4bfd2594d /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/WatchMapCanvas.swift */; };
@@ -183,7 +182,6 @@
 		34cf5d499bd02064db643aee /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/ActiveRouteMapOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/ActiveRouteMapOverlay.swift; sourceTree = "<group>"; };
 		346533a09f3c85aa78e116ba /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/AlwaysOnDisplay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/AlwaysOnDisplay.swift; sourceTree = "<group>"; };
 		3e76419b806269e4ee911670 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/CloudRouteSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/CloudRouteSyncView.swift; sourceTree = "<group>"; };
-		36162a5264cc6b8860ae7433 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/ListRowPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/ListRowPreview.swift; sourceTree = "<group>"; };
 		31dc59a5ba3af16631ed24aa /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/RoutePreviewMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/RoutePreviewMap.swift; sourceTree = "<group>"; };
 		3ac9fc5850c047b4daacaca2 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/RouteShapeThumbnail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/RouteShapeThumbnail.swift; sourceTree = "<group>"; };
 		32ccf418a032d6d4bfd2594d /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/WatchMapCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/WatchMapCanvas.swift; sourceTree = "<group>"; };
@@ -361,7 +359,6 @@
 				34cf5d499bd02064db643aee /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/ActiveRouteMapOverlay.swift */,
 				346533a09f3c85aa78e116ba /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/AlwaysOnDisplay.swift */,
 				3e76419b806269e4ee911670 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/CloudRouteSyncView.swift */,
-				36162a5264cc6b8860ae7433 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/ListRowPreview.swift */,
 				31dc59a5ba3af16631ed24aa /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/RoutePreviewMap.swift */,
 				3ac9fc5850c047b4daacaca2 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/RouteShapeThumbnail.swift */,
 				32ccf418a032d6d4bfd2594d /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/WatchMapCanvas.swift */,
@@ -711,7 +708,6 @@
 				366326f90a2d02c75f2acde6 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/ActiveRouteMapOverlay.swift in Sources */,
 				33c88159bf8ce19ad7da7824 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/AlwaysOnDisplay.swift in Sources */,
 				3208d7ec6a2d53257e9e3561 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/CloudRouteSyncView.swift in Sources */,
-				372e5e0d50bfbdb230c74d51 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/ListRowPreview.swift in Sources */,
 				338eb0f6c656db0ea47435c5 /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/RoutePreviewMap.swift in Sources */,
 				3dab7163bf139d07df6a90fb /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/RouteShapeThumbnail.swift in Sources */,
 				36cfc6a4906b9744275f77eb /* RouteTrace/WatchApp/Sources/RouteTraceWatch/Components/WatchMapCanvas.swift in Sources */,

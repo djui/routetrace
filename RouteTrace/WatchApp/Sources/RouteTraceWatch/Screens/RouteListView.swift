@@ -280,34 +280,34 @@ private struct RouteReorderContainer: ViewModifier {
 private struct RouteRowView: View {
     let route: RoutePackage
 
-    @Environment(WatchRouteStore.self) private var routeStore
-
     var body: some View {
-        let coordinates = ProfileDownsampler.downsample(route.route.map(\.coordinate), maxCount: 120)
-        let isLoop = ListPreview.isLoop(coordinates, lengthMeters: route.distanceMeters)
         HStack(spacing: 10) {
-            MapRouteThumbnail(
-                coordinates: coordinates,
-                tileStore: route.offlineStatus == .missing ? nil : routeStore.tileStore(for: route.id),
-                cacheKey: "\(route.id.uuidString)-\(Int(route.offlineMapManifest?.packBuiltAt.timeIntervalSince1970 ?? 0))-\(route.route.count)"
-            )
-            .accessibilityLabel(route.offlineStatus == .missing ? "" : "Offline map")
+            RouteShapeThumbnail(route: route)
+                .overlay(alignment: .bottomTrailing) {
+                    if route.offlineStatus != .missing {
+                        Image(systemName: "arrow.down.circle.fill")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.white, .blue)
+                            .offset(x: 4, y: 4)
+                            .accessibilityLabel("Offline map")
+                    }
+                }
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(route.name)
                     .font(.headline)
                     .lineLimit(2)
 
-                StatsWithProfile(profile: ListPreview.elevationProfile(route.route.map(\.elevationMeters))) {
-                    HStack(spacing: 6) {
-                        ListDistance(meters: route.distanceMeters, isLoop: isLoop)
-                        if let gain = route.elevationGainMeters, gain >= 1 {
-                            Text("↑\(RouteFormatting.elevation(gain))")
-                        }
+                HStack(spacing: 6) {
+                    Text(RouteFormatting.distance(route.distanceMeters))
+                    if let gain = route.elevationGainMeters, gain >= 1 {
+                        Text("↑\(RouteFormatting.elevation(gain))")
                     }
                 }
                 .font(.caption2)
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .monospacedDigit()
             }
         }
