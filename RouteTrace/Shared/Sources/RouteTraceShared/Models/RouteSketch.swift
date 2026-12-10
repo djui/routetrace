@@ -88,12 +88,22 @@ public struct RouteSketch: Sendable, Equatable {
         return MapMath.haversineMeters(from: last, to: first)
     }
 
-    public func gpxPoints() -> [ParsedGPXPoint] {
-        path.map { ParsedGPXPoint(latitude: $0.latitude, longitude: $0.longitude, elevationMeters: nil, timestamp: nil) }
+    /// The path as GPX points. `elevations`, when given, holds one height per point of `path`.
+    public func gpxPoints(elevations: [Double]? = nil) -> [ParsedGPXPoint] {
+        let points = path
+        let heights = elevations?.count == points.count ? elevations : nil
+        return points.enumerated().map { index, point in
+            ParsedGPXPoint(
+                latitude: point.latitude,
+                longitude: point.longitude,
+                elevationMeters: heights?[index],
+                timestamp: nil
+            )
+        }
     }
 
     /// The route as a GPX track, ready for the same import as a downloaded file.
-    public func gpxData(name: String) -> Data {
-        Data(GPXExporter.exportTrack(name: name, points: gpxPoints()).utf8)
+    public func gpxData(name: String, elevations: [Double]? = nil) -> Data {
+        Data(GPXExporter.exportTrack(name: name, points: gpxPoints(elevations: elevations)).utf8)
     }
 }
