@@ -14,24 +14,26 @@ struct RouteControlsView: View {
         if isLuminanceReduced {
             ActiveRouteDimmedSummary(viewModel: viewModel)
         } else {
-            VStack(spacing: 8) {
-                Text(RouteFormatting.duration(viewModel.elapsedSeconds))
-                    .font(.system(.title3, design: .rounded, weight: .semibold))
-                    .foregroundStyle(viewModel.isPaused ? .orange : .yellow)
-                    .monospacedDigit()
-                    .padding(.top, 14)
-
-                // Two per row: three abreast squeezed the labels too narrow to read.
-                Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+            // No timer here: the buttons get the whole page, and the paused state already shows
+            // by the clock and on the Resume button.
+            VStack(spacing: 0) {
+                // Wide buttons with the label underneath, so no label is ever squeezed or wrapped.
+                Grid(horizontalSpacing: 10, verticalSpacing: 8) {
                     GridRow {
+                        controlButton("Finish", systemImage: "flag.checkered", tint: .red) {
+                            viewModel.prepareSummary(preferences: preferences)
+                        }
+
                         controlButton(
                             viewModel.isPaused ? "Resume" : "Pause",
                             systemImage: viewModel.isPaused ? "play.fill" : "pause.fill",
-                            tint: viewModel.isPaused ? .green : .orange
+                            tint: .yellow
                         ) {
                             viewModel.togglePauseResume(preferences: preferences)
                         }
+                    }
 
+                    GridRow {
                         controlButton(
                             markerConfirmation ?? "Mark",
                             systemImage: markerConfirmation == nil ? "mappin.and.ellipse" : "checkmark",
@@ -40,24 +42,19 @@ struct RouteControlsView: View {
                             addMarker()
                         }
                         .disabled(viewModel.phase != .active && viewModel.phase != .paused)
-                    }
 
-                    GridRow {
                         controlButton("Lock", systemImage: "drop.fill", tint: .cyan) {
                             // Ignores taps from rain and sweat; turn the crown to unlock.
                             WKInterfaceDevice.current().enableWaterLock()
                         }
                         .disabled(!viewModel.workoutService.isSessionActive)
-
-                        controlButton("Finish", systemImage: "flag.checkered", tint: .red, prominent: true) {
-                            viewModel.prepareSummary(preferences: preferences)
-                        }
                     }
                 }
-
-                Spacer(minLength: 0)
             }
-            .padding(.horizontal, 12)
+            .padding(.top, 4)
+            // Clear of the page dots, which sit at the bottom edge of the screen.
+            .padding(.bottom, 18)
+            .padding(.horizontal, 8)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .routeScreenBackground()
         }
@@ -82,21 +79,42 @@ struct RouteControlsView: View {
         _ title: String,
         systemImage: String,
         tint: Color,
-        prominent: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(spacing: 4) {
-                Image(systemName: systemImage)
-                    .font(.title3.weight(.semibold))
-                Text(title)
-                    .font(.footnote.weight(.semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity, minHeight: 52)
+            Image(systemName: systemImage)
+                .font(.title2.weight(.semibold))
         }
-        .routeGlassButton(prominent: prominent, tint: tint)
-        .buttonBorderShape(.roundedRectangle(radius: 16))
+        .buttonStyle(WorkoutControlButtonStyle(title: title, tint: tint))
+    }
+}
+
+/// A Workout-app style control: a tinted capsule holding the symbol, with the label below it.
+private struct WorkoutControlButtonStyle: ButtonStyle {
+    let title: String
+    let tint: Color
+
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(spacing: 3) {
+            configuration.label
+                .foregroundStyle(isEnabled ? tint : .gray)
+                .frame(maxWidth: .infinity, minHeight: 40, maxHeight: .infinity)
+                .background(
+                    (isEnabled ? tint : .gray).opacity(0.25),
+                    in: RoundedRectangle(cornerRadius: 26, style: .continuous)
+                )
+                .scaleEffect(configuration.isPressed ? 0.94 : 1)
+                .animation(.snappy(duration: 0.15), value: configuration.isPressed)
+
+            Text(title)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(isEnabled ? .white : .gray)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .contentTransition(.opacity)
+        }
+        .contentShape(Rectangle())
     }
 }

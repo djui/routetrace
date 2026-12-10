@@ -269,6 +269,32 @@ final class RouteTraceSharedTests: XCTestCase {
         XCTAssertEqual(last.latitude, 48.8566, accuracy: 0.0001)
     }
 
+    func testRouteProgressEstimateSplitsDistanceAndClimbing() throws {
+        // Due north, about 111 m per point: up 50 m, then down 20 m.
+        let elevations: [Double] = [100, 150, 150, 130]
+        let route = elevations.enumerated().map { index, elevation in
+            RoutePoint(
+                id: index,
+                latitude: 48.0 + Double(index) * 0.001,
+                longitude: 11.0,
+                elevationMeters: elevation,
+                distanceFromStartMeters: Double(index) * 111.2,
+                bearingDegrees: 0
+            )
+        }
+        // Halfway along the second segment, a little to the east.
+        let location = GeoCoordinate(latitude: 48.0015, longitude: 11.0003)
+        let estimate = try XCTUnwrap(RouteProgressEstimate.estimate(for: location, on: route))
+
+        XCTAssertEqual(estimate.distanceAlongMeters, 166.8, accuracy: 3)
+        XCTAssertEqual(estimate.distanceRemainingMeters, 166.8, accuracy: 3)
+        XCTAssertEqual(estimate.distanceFromRouteMeters, 22, accuracy: 3)
+        XCTAssertEqual(estimate.gainDoneMeters, 50, accuracy: 0.1)
+        XCTAssertEqual(estimate.lossDoneMeters, 0, accuracy: 0.1)
+        XCTAssertEqual(estimate.gainRemainingMeters, 0, accuracy: 0.1)
+        XCTAssertEqual(estimate.lossRemainingMeters, 20, accuracy: 0.1)
+    }
+
     func testCueGeneratorDetectsTurn() {
         let route = [
             RoutePoint(id: 0, latitude: 48.8566, longitude: 2.3522, elevationMeters: nil, distanceFromStartMeters: 0, bearingDegrees: 0),
