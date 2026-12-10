@@ -8,8 +8,6 @@ struct WatchActivitySummary: Sendable {
     let averageSpeedMetersPerSecond: Double?
     let elevationGainMeters: Double?
     let thumbnail: [GeoCoordinate]
-    let elevationProfile: [Double]?
-    let isLoop: Bool
 
     init(_ recording: ActivityRecording) {
         let distance = ActivityTrackStatistics.gpsDistanceMeters(from: recording.trackPoints)
@@ -23,8 +21,6 @@ struct WatchActivitySummary: Sendable {
             fallback: recording.elevationGainMeters
         )
         thumbnail = ProfileDownsampler.downsample(recording.trackPoints.map(\.coordinate), maxCount: 120)
-        elevationProfile = ListPreview.elevationProfile(recording.trackPoints.map(\.altitudeMeters))
-        isLoop = ListPreview.isLoop(thumbnail, lengthMeters: distanceMeters)
     }
 }
 
