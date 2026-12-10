@@ -1,5 +1,6 @@
 import RouteTraceShared
 import SwiftUI
+import WatchKit
 
 struct ActiveRouteContainerView: View {
     @Bindable var viewModel: ActiveRouteViewModel
@@ -62,8 +63,15 @@ struct ActiveRouteContainerView: View {
         switch page {
         case .controls:
             RouteControlsView(viewModel: viewModel)
+                .extendingToScreenBottom()
         case .liveMap:
             LiveMapView(viewModel: viewModel, uiState: uiState)
+                .overlay {
+                    if !isLuminanceReduced {
+                        LiveMapBrowseOverlay(viewModel: viewModel)
+                    }
+                }
+                .extendingToScreenBottom()
         case .directions:
             DirectionsView(viewModel: viewModel)
         case .altitude:
@@ -82,21 +90,32 @@ struct ActiveRouteContainerView: View {
             // A paging scroll view rather than a page-style TabView: the TabView sometimes
             // stops writing swipes back to its selection, which froze the page dots while
             // the pages kept moving. The scroll position follows what is actually on screen.
-            ScrollView(.horizontal) {
-                HStack(spacing: 0) {
-                    ForEach(availablePages) { page in
-                        pageView(for: page)
-                            .containerRelativeFrame([.horizontal, .vertical])
-                            .id(page)
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 0) {
+                        ForEach(availablePages) { page in
+                            pageView(for: page)
+                                .containerRelativeFrame([.horizontal, .vertical])
+                                .id(page)
+                        }
                     }
+                    .scrollTargetLayout()
                 }
-                .scrollTargetLayout()
+                .scrollTargetBehavior(.paging)
+                .scrollIndicators(.hidden)
+                // The live map reaches past the scroll view's safe-area bounds to the screen edge.
+                .scrollClipDisabled()
+                .scrollPosition(id: scrollPage)
+                .scrollDisabled(uiState.isMapFocus)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .task {
+                    // The scroll view ignores the position it is given before its first layout and
+                    // opens on the first page (the controls) while the dots, the crown and the
+                    // map overlays all act as if the live map were showing. Scroll there once laid out.
+                    await Task.yield()
+                    proxy.scrollTo(uiState.selectedPage, anchor: .leading)
+                }
             }
-            .scrollTargetBehavior(.paging)
-            .scrollIndicators(.hidden)
-            .scrollPosition(id: scrollPage)
-            .scrollDisabled(uiState.isMapFocus)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onChange(of: uiState.selectedPage) { _, page in
             assignCrownFocus(for: page)
@@ -148,5 +167,29 @@ struct ActiveRouteContainerView: View {
                 carouselCrownFocus = nil
             }
         }
+    }
+}
+
+/// Pages in the paging scroll view get the safe-area box and no bottom inset to ignore, so the
+/// live map stopped short of the bottom edge, leaving a black band, and the controls left the
+/// space above the page dots unused. Grows the view down to the bottom of the screen.
+private struct ExtendToScreenBottom: ViewModifier {
+    @State private var gap: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.bottom, -gap)
+            .background {
+                // Measured on a background so the measurement doesn't include the extension.
+                Color.clear.onGeometryChange(for: CGFloat.self) { proxy in
+                    WKInterfaceDevice.current().screenBounds.height - proxy.frame(in: .global).maxY
+                } action: { gap = max(0, $0) }
+            }
+    }
+}
+
+private extension View {
+    func extendingToScreenBottom() -> some View {
+        modifier(ExtendToScreenBottom())
     }
 }

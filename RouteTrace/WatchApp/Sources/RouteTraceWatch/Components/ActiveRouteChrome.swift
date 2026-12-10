@@ -172,13 +172,6 @@ struct ActiveRouteChrome<Content: View>: View {
         Color.clear
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .allowsHitTesting(false)
-            .overlay(alignment: .top) {
-                RouteDistanceBubble(
-                    covered: RouteFormatting.distance(viewModel.navigationSnapshot?.progressDistanceMeters ?? 0),
-                    remaining: RouteFormatting.distance(viewModel.navigationSnapshot?.distanceRemainingMeters ?? 0)
-                )
-                .padding(.top, RouteAppearance.watchMapDistanceTopInset)
-            }
             .overlay(alignment: .topTrailing) {
                 ActiveRouteStatusBar(
                     showActivityIcon: !showsSystemWorkoutIndicator,
@@ -188,6 +181,77 @@ struct ActiveRouteChrome<Content: View>: View {
                 )
                 .padding(.trailing, RouteAppearance.watchCornerClearance)
                 .padding(.top, RouteAppearance.watchEdgeInset)
+            }
+            .overlay(alignment: .bottom) {
+                // The distance bubble and turn guidance belong to the map page itself
+                // (`LiveMapBrowseOverlay`), so they slide away with it instead of lingering
+                // over the next page until the selection catches up.
+                ActiveRoutePageDots(pages: pages, selectedPage: uiState.selectedPage)
+                    .padding(.bottom, RouteAppearance.watchEdgeInset)
+            }
+            .ignoresSafeArea(edges: .vertical)
+    }
+
+    private var standardChromeOverlay: some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .top) {
+                Spacer(minLength: 0)
+
+                // The controls fill their page up to the clock, and their Resume button already
+                // shows the paused state.
+                if uiState.selectedPage != .controls {
+                    statusBar
+                }
+            }
+            .padding(.horizontal, 4)
+
+            Spacer(minLength: 0)
+
+            ActiveRoutePageDots(pages: pages, selectedPage: uiState.selectedPage)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 4)
+        .ignoresSafeArea(edges: .bottom)
+    }
+
+    private var statusBar: some View {
+        ActiveRouteStatusBar(
+            showActivityIcon: !showsSystemWorkoutIndicator,
+            activityKind: viewModel.activityKind,
+            isPaused: viewModel.isPaused,
+            animateActivityIcon: animatesActivityIcon
+        )
+    }
+
+    private var showsSystemWorkoutIndicator: Bool {
+        guard preferences.useHealthKitWorkouts else { return false }
+        switch viewModel.workoutService.status {
+        case .running, .paused:
+            return true
+        default:
+            return false
+        }
+    }
+}
+
+/// The live map's own overlays: distance done and left on top, turn guidance and GPS state at
+/// the bottom, clear of the page dots the chrome draws.
+struct LiveMapBrowseOverlay: View {
+    @Bindable var viewModel: ActiveRouteViewModel
+
+    /// Room for the page dots under the guidance bar.
+    private static let pageDotsClearance: CGFloat = 12
+
+    var body: some View {
+        Color.clear
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .allowsHitTesting(false)
+            .overlay(alignment: .top) {
+                RouteDistanceBubble(
+                    covered: RouteFormatting.distance(viewModel.navigationSnapshot?.progressDistanceMeters ?? 0),
+                    remaining: RouteFormatting.distance(viewModel.navigationSnapshot?.distanceRemainingMeters ?? 0)
+                )
+                .padding(.top, RouteAppearance.watchMapDistanceTopInset)
             }
             .overlay(alignment: .bottom) {
                 VStack(spacing: 2) {
@@ -203,46 +267,11 @@ struct ActiveRouteChrome<Content: View>: View {
                         GPSStatusPill(label: label)
                             .frame(maxWidth: .infinity)
                     }
-
-                    ActiveRoutePageDots(pages: pages, selectedPage: uiState.selectedPage)
                 }
                 .padding(.horizontal, RouteAppearance.watchOverlayHorizontalInset)
-                .padding(.bottom, RouteAppearance.watchEdgeInset)
+                .padding(.bottom, RouteAppearance.watchEdgeInset + Self.pageDotsClearance)
             }
             .ignoresSafeArea(edges: .vertical)
-    }
-
-    private var standardChromeOverlay: some View {
-        VStack(spacing: 0) {
-            HStack(alignment: .top) {
-                Spacer(minLength: 0)
-
-                ActiveRouteStatusBar(
-                    showActivityIcon: !showsSystemWorkoutIndicator,
-                    activityKind: viewModel.activityKind,
-                    isPaused: viewModel.isPaused,
-                    animateActivityIcon: animatesActivityIcon
-                )
-            }
-            .padding(.horizontal, 4)
-
-            Spacer(minLength: 0)
-
-            ActiveRoutePageDots(pages: pages, selectedPage: uiState.selectedPage)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 4)
-        .ignoresSafeArea(edges: .bottom)
-    }
-
-    private var showsSystemWorkoutIndicator: Bool {
-        guard preferences.useHealthKitWorkouts else { return false }
-        switch viewModel.workoutService.status {
-        case .running, .paused:
-            return true
-        default:
-            return false
-        }
     }
 }
 
