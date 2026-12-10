@@ -8,6 +8,8 @@ struct ImportRouteView: View {
     @Environment(\.dismiss) private var dismiss
 
     let candidate: GPXImportCandidate
+    /// Drawn routes are saved rather than imported, so the wording follows.
+    var isDrawnRoute = false
     var onImported: (RouteEntity) -> Void
 
     @State private var name: String
@@ -19,8 +21,9 @@ struct ImportRouteView: View {
     @State private var errorMessage: String?
     @State private var didApplyDefaults = false
 
-    init(candidate: GPXImportCandidate, onImported: @escaping (RouteEntity) -> Void) {
+    init(candidate: GPXImportCandidate, isDrawnRoute: Bool = false, onImported: @escaping (RouteEntity) -> Void) {
         self.candidate = candidate
+        self.isDrawnRoute = isDrawnRoute
         self.onImported = onImported
         _name = State(initialValue: candidate.suggestedName)
     }
@@ -78,7 +81,7 @@ struct ImportRouteView: View {
                     }
                 }
             }
-            .navigationTitle("Import Route")
+            .navigationTitle(isDrawnRoute ? "Save Route" : "Import Route")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -90,7 +93,7 @@ struct ImportRouteView: View {
                     if isImporting {
                         ProgressView()
                     } else {
-                        Button("Import") {
+                        Button(isDrawnRoute ? "Save" : "Import") {
                             Task { await importRoute() }
                         }
                         .fontWeight(.semibold)

@@ -19,6 +19,7 @@
 		322afb8d38a48676dda8750e /* RouteTrace/iOSApp/Sources/RouteTrace/RouteTraceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3ab40dc3b7c17e131eb4e81c /* RouteTrace/iOSApp/Sources/RouteTrace/RouteTraceApp.swift */; };
 		3ad95fffd92e5c8f51cb9965 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ActivityListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3970437b491c92af8c34d368 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ActivityListView.swift */; };
 		3a422782dba81282b595a430 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ActivityResultView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31763280e30c492e1922bd13 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ActivityResultView.swift */; };
+		3c96cc89e26255fbc1935518 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/CreateRouteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35d54b782541023983b0c04c /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/CreateRouteView.swift */; };
 		369846c5847ee6b7d3659bad /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ImportRouteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 337b205ac0bcfa11ca77c398 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ImportRouteView.swift */; };
 		39a430725cb3e6210b874a25 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/PhoneNavigationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3bdb3d3b0271316f80b20eb2 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/PhoneNavigationView.swift */; };
 		3a0918e977ea0414b3d39b04 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/RouteDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31e23acbada7a4219c9b706a /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/RouteDetailView.swift */; };
@@ -75,8 +76,10 @@
 		3c7785d5518daf0ed8e7662f /* RouteTrace/Tests/ActivityKindTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 373af782170315164746cfd5 /* RouteTrace/Tests/ActivityKindTests.swift */; };
 		3c63f53a1c3d71c5879753a6 /* RouteTrace/Tests/MetricTrackColoringTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3b949726a1b939d7a21018ef /* RouteTrace/Tests/MetricTrackColoringTests.swift */; };
 		3b701e4614ceb874269140a7 /* RouteTrace/Tests/MovingTimeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32cc4aaef53744743a9b42c3 /* RouteTrace/Tests/MovingTimeTests.swift */; };
+		38c720dc7154e4b76c6a92fd /* RouteTrace/Tests/NavigationContinuityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3f2fb2456b52e0cf4ad4b251 /* RouteTrace/Tests/NavigationContinuityTests.swift */; };
 		3a8a1f10bb1c81b635c64122 /* RouteTrace/Tests/RouteIntentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35bd64cf362ddeed4cc2c887 /* RouteTrace/Tests/RouteIntentTests.swift */; };
 		3a95bc58e6ba1f8a89975042 /* RouteTrace/Tests/RouteOrderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37e16ba06c5cdf522e4355c4 /* RouteTrace/Tests/RouteOrderTests.swift */; };
+		3b023f47ce59ca57fd0a8c14 /* RouteTrace/Tests/RouteSketchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 384f31ed3848c9d184d50a4d /* RouteTrace/Tests/RouteSketchTests.swift */; };
 		352e989faa454f9654476e4a /* RouteTrace/Tests/RouteTraceCoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3c5fdd52f5b7df67a30c66db /* RouteTrace/Tests/RouteTraceCoreTests.swift */; };
 		386a33bf639a0e460f709564 /* RouteTrace/Tests/RouteTraceSharedTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 360f70c4089adb5b3559b2a1 /* RouteTrace/Tests/RouteTraceSharedTests.swift */; };
 		3e0bab7c53b66d0969eda3ec /* RouteTrace/Tests/WorkoutZonesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 37080cc25da475ea0435dd6f /* RouteTrace/Tests/WorkoutZonesTests.swift */; };
@@ -156,8 +159,10 @@
 		3bba35c8e4655f77b22000cb /* RouteTrace/Tests/Fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; path = RouteTrace/Tests/Fixtures; sourceTree = "<group>"; };
 		3b949726a1b939d7a21018ef /* RouteTrace/Tests/MetricTrackColoringTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/MetricTrackColoringTests.swift; sourceTree = "<group>"; };
 		32cc4aaef53744743a9b42c3 /* RouteTrace/Tests/MovingTimeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/MovingTimeTests.swift; sourceTree = "<group>"; };
+		3f2fb2456b52e0cf4ad4b251 /* RouteTrace/Tests/NavigationContinuityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/NavigationContinuityTests.swift; sourceTree = "<group>"; };
 		35bd64cf362ddeed4cc2c887 /* RouteTrace/Tests/RouteIntentTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/RouteIntentTests.swift; sourceTree = "<group>"; };
 		37e16ba06c5cdf522e4355c4 /* RouteTrace/Tests/RouteOrderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/RouteOrderTests.swift; sourceTree = "<group>"; };
+		384f31ed3848c9d184d50a4d /* RouteTrace/Tests/RouteSketchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/RouteSketchTests.swift; sourceTree = "<group>"; };
 		3c5fdd52f5b7df67a30c66db /* RouteTrace/Tests/RouteTraceCoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/RouteTraceCoreTests.swift; sourceTree = "<group>"; };
 		360f70c4089adb5b3559b2a1 /* RouteTrace/Tests/RouteTraceSharedTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/RouteTraceSharedTests.swift; sourceTree = "<group>"; };
 		37080cc25da475ea0435dd6f /* RouteTrace/Tests/WorkoutZonesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/Tests/WorkoutZonesTests.swift; sourceTree = "<group>"; };
@@ -219,6 +224,7 @@
 		3ab40dc3b7c17e131eb4e81c /* RouteTrace/iOSApp/Sources/RouteTrace/RouteTraceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/RouteTraceApp.swift; sourceTree = "<group>"; };
 		3970437b491c92af8c34d368 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ActivityListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Screens/ActivityListView.swift; sourceTree = "<group>"; };
 		31763280e30c492e1922bd13 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ActivityResultView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Screens/ActivityResultView.swift; sourceTree = "<group>"; };
+		35d54b782541023983b0c04c /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/CreateRouteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Screens/CreateRouteView.swift; sourceTree = "<group>"; };
 		337b205ac0bcfa11ca77c398 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ImportRouteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Screens/ImportRouteView.swift; sourceTree = "<group>"; };
 		3bdb3d3b0271316f80b20eb2 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/PhoneNavigationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Screens/PhoneNavigationView.swift; sourceTree = "<group>"; };
 		31e23acbada7a4219c9b706a /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/RouteDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Screens/RouteDetailView.swift; sourceTree = "<group>"; };
@@ -310,6 +316,7 @@
 				3ab40dc3b7c17e131eb4e81c /* RouteTrace/iOSApp/Sources/RouteTrace/RouteTraceApp.swift */,
 				3970437b491c92af8c34d368 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ActivityListView.swift */,
 				31763280e30c492e1922bd13 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ActivityResultView.swift */,
+				35d54b782541023983b0c04c /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/CreateRouteView.swift */,
 				337b205ac0bcfa11ca77c398 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ImportRouteView.swift */,
 				3bdb3d3b0271316f80b20eb2 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/PhoneNavigationView.swift */,
 				31e23acbada7a4219c9b706a /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/RouteDetailView.swift */,
@@ -405,8 +412,10 @@
 				373af782170315164746cfd5 /* RouteTrace/Tests/ActivityKindTests.swift */,
 				3b949726a1b939d7a21018ef /* RouteTrace/Tests/MetricTrackColoringTests.swift */,
 				32cc4aaef53744743a9b42c3 /* RouteTrace/Tests/MovingTimeTests.swift */,
+				3f2fb2456b52e0cf4ad4b251 /* RouteTrace/Tests/NavigationContinuityTests.swift */,
 				35bd64cf362ddeed4cc2c887 /* RouteTrace/Tests/RouteIntentTests.swift */,
 				37e16ba06c5cdf522e4355c4 /* RouteTrace/Tests/RouteOrderTests.swift */,
+				384f31ed3848c9d184d50a4d /* RouteTrace/Tests/RouteSketchTests.swift */,
 				3c5fdd52f5b7df67a30c66db /* RouteTrace/Tests/RouteTraceCoreTests.swift */,
 				360f70c4089adb5b3559b2a1 /* RouteTrace/Tests/RouteTraceSharedTests.swift */,
 				37080cc25da475ea0435dd6f /* RouteTrace/Tests/WorkoutZonesTests.swift */,
@@ -655,6 +664,7 @@
 				322afb8d38a48676dda8750e /* RouteTrace/iOSApp/Sources/RouteTrace/RouteTraceApp.swift in Sources */,
 				3ad95fffd92e5c8f51cb9965 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ActivityListView.swift in Sources */,
 				3a422782dba81282b595a430 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ActivityResultView.swift in Sources */,
+				3c96cc89e26255fbc1935518 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/CreateRouteView.swift in Sources */,
 				369846c5847ee6b7d3659bad /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/ImportRouteView.swift in Sources */,
 				39a430725cb3e6210b874a25 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/PhoneNavigationView.swift in Sources */,
 				3a0918e977ea0414b3d39b04 /* RouteTrace/iOSApp/Sources/RouteTrace/Screens/RouteDetailView.swift in Sources */,
@@ -729,8 +739,10 @@
 				3c7785d5518daf0ed8e7662f /* RouteTrace/Tests/ActivityKindTests.swift in Sources */,
 				3c63f53a1c3d71c5879753a6 /* RouteTrace/Tests/MetricTrackColoringTests.swift in Sources */,
 				3b701e4614ceb874269140a7 /* RouteTrace/Tests/MovingTimeTests.swift in Sources */,
+				38c720dc7154e4b76c6a92fd /* RouteTrace/Tests/NavigationContinuityTests.swift in Sources */,
 				3a8a1f10bb1c81b635c64122 /* RouteTrace/Tests/RouteIntentTests.swift in Sources */,
 				3a95bc58e6ba1f8a89975042 /* RouteTrace/Tests/RouteOrderTests.swift in Sources */,
+				3b023f47ce59ca57fd0a8c14 /* RouteTrace/Tests/RouteSketchTests.swift in Sources */,
 				352e989faa454f9654476e4a /* RouteTrace/Tests/RouteTraceCoreTests.swift in Sources */,
 				386a33bf639a0e460f709564 /* RouteTrace/Tests/RouteTraceSharedTests.swift in Sources */,
 				3e0bab7c53b66d0969eda3ec /* RouteTrace/Tests/WorkoutZonesTests.swift in Sources */,
