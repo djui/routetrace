@@ -188,7 +188,7 @@ struct RouteLibraryView: View {
                     NavigationLink(value: route.id) {
                         RouteRow(
                             route: route,
-                            thumbnail: routeStore.thumbnailPoints(for: route),
+                            preview: routeStore.rowPreview(for: route),
                             buildProgress: routeStore.offlineBuilds[route.id],
                             isBusy: busyRouteIDs.contains(route.id),
                             showsWatchStatus: showsWatchStatus
@@ -393,28 +393,40 @@ struct ImportItem: Identifiable {
 
 private struct RouteRow: View {
     let route: RouteEntity
-    let thumbnail: [GeoCoordinate]
+    let preview: ListRowPreviewData
     let buildProgress: OfflinePackBuildProgress?
     let isBusy: Bool
     let showsWatchStatus: Bool
 
     var body: some View {
         HStack(spacing: 14) {
-            RouteShapeThumbnail(coordinates: thumbnail, size: 62)
+            MapRouteThumbnail(
+                cacheKey: "route-\(route.id.uuidString)-\(route.thumbnailStamp)",
+                coordinates: preview.coordinates,
+                size: 72
+            )
 
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(route.name)
                     .font(.headline)
                     .lineLimit(2)
 
-                HStack(spacing: 12) {
-                    metric(RouteFormatting.distance(route.distanceMeters), systemImage: "arrow.left.and.right")
-                    if let gain = route.elevationGainMeters, gain >= 1 {
-                        metric(RouteFormatting.elevation(gain), systemImage: "arrow.up.right")
+                PlaceLine(coordinates: preview.coordinates, isLoop: preview.isLoop)
+
+                StatsWithProfile(profile: preview.elevationProfile) {
+                    HStack(spacing: 10) {
+                        metric(
+                            RouteFormatting.distance(route.distanceMeters),
+                            systemImage: DistanceSymbol.name(isLoop: preview.isLoop)
+                        )
+                        .accessibilityLabel(preview.isLoop ? "Loop, \(RouteFormatting.distance(route.distanceMeters))" : RouteFormatting.distance(route.distanceMeters))
+                        if let gain = route.elevationGainMeters, gain >= 1 {
+                            metric(RouteFormatting.elevation(gain), systemImage: "arrow.up.right")
+                        }
                     }
                 }
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(.primary.opacity(0.8))
 
                 HStack(spacing: 6) {
                     StatusChip(

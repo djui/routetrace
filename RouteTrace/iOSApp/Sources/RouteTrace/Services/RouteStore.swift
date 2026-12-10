@@ -18,6 +18,7 @@ struct ActivitySummary: Sendable {
     let averageSpeedMetersPerSecond: Double?
     let averageHeartRateBPM: Double?
     let thumbnail: [GeoCoordinate]
+    let preview: ListRowPreviewData
 }
 
 struct OfflineBuildFailure: Identifiable, Equatable {
@@ -39,6 +40,7 @@ final class RouteStore: ObservableObject {
     private let context: ModelContext
     private var offlineBuildTasks: [UUID: Task<Void, Never>] = [:]
     private var thumbnailCache: [UUID: (stamp: String, points: [GeoCoordinate])] = [:]
+    private var rowPreviewCache: [UUID: (stamp: String, preview: ListRowPreviewData)] = [:]
     private var activitySummaryCache: [UUID: ActivitySummary] = [:]
 
     /// Called after a route package is persisted locally. Used for automatic Watch transfer.
@@ -426,6 +428,10 @@ final class RouteStore: ObservableObject {
         }
         let recording = recording(for: entity)
         let distance = ActivityTrackStatistics.gpsDistanceMeters(from: recording.trackPoints)
+        let thumbnail = ProfileDownsampler.downsample(
+            recording.trackPoints.map(\.coordinate),
+            maxCount: Self.thumbnailPointLimit
+        )
         let summary = ActivitySummary(
             distanceMeters: distance > 0 ? distance : recording.totalDistanceMeters,
             elapsedSeconds: recording.elapsedSeconds,
@@ -444,9 +450,11 @@ final class RouteStore: ObservableObject {
                 elapsedSeconds: recording.elapsedSeconds
             ),
             averageHeartRateBPM: recording.averageHeartRateBPM,
-            thumbnail: ProfileDownsampler.downsample(
-                recording.trackPoints.map(\.coordinate),
-                maxCount: Self.thumbnailPointLimit
+            thumbnail: thumbnail,
+            preview: ListRowPreviewData(
+                coordinates: thumbnail,
+                elevationProfile: ListPreview.elevationProfile(recording.trackPoints.map(\.altitudeMeters)),
+                isLoop: ListPreview.isLoop(thumbnail, lengthMeters: distance)
             )
         )
         activitySummaryCache[entity.id] = summary
@@ -468,8 +476,29 @@ final class RouteStore: ObservableObject {
         return points
     }
 
+    /// Geometry, elevation profile and loop flag for a route's list row, cached per revision.
+    func rowPreview(for entity: RouteEntity) -> ListRowPreviewData {
+        let stamp = entity.thumbnailStamp
+        if let cached = rowPreviewCache[entity.id], cached.stamp == stamp {
+            return cached.preview
+        }
+        guard let package = try? loadRoutePackage(for: entity) else { return .empty }
+        let coordinates = ProfileDownsampler.downsample(
+            package.route.map(\.coordinate),
+            maxCount: Self.thumbnailPointLimit
+        )
+        let preview = ListRowPreviewData(
+            coordinates: coordinates,
+            elevationProfile: ListPreview.elevationProfile(package.route.map(\.elevationMeters)),
+            isLoop: ListPreview.isLoop(coordinates, lengthMeters: entity.distanceMeters)
+        )
+        rowPreviewCache[entity.id] = (stamp, preview)
+        return preview
+    }
+
     private func invalidateCaches(for routeID: UUID) {
         thumbnailCache[routeID] = nil
+        rowPreviewCache[routeID] = nil
     }
 
     // MARK: - Sync
@@ -555,7 +584,7 @@ final class RouteStore: ObservableObject {
     }
 }
 
-private extension RouteEntity {
+extension RouteEntity {
     /// Changes whenever the stored geometry or its presentation changes.
     var thumbnailStamp: String {
         "\(simplifiedPointCount)|\(distanceMeters)|\(minLatitude),\(minLongitude)|\(elevationGainMeters ?? -1)|\(elevationLossMeters ?? -1)"
