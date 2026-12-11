@@ -29,6 +29,8 @@ struct RouteMapPreview: View {
     /// Share of the map's height covered by overlays at the top and bottom, so the route is
     /// framed in the part that stays visible.
     var framingCover: (top: Double, bottom: Double) = (0, 0)
+    /// A spot to point out on the route, such as the one inspected on the elevation profile.
+    var highlightCoordinate: CLLocationCoordinate2D?
 
     @State private var cameraPosition: MapCameraPosition = .automatic
 
@@ -44,7 +46,8 @@ struct RouteMapPreview: View {
         interactive: Bool = false,
         mapStyle: MapStyle = .standard(elevation: .realistic, emphasis: .muted, pointsOfInterest: .excludingAll),
         mapScope: Namespace.ID? = nil,
-        framingCover: (top: Double, bottom: Double) = (0, 0)
+        framingCover: (top: Double, bottom: Double) = (0, 0),
+        highlightCoordinate: CLLocationCoordinate2D? = nil
     ) {
         routeCoordinates = routePoints.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
         trackSegments = trackPoints.count >= 2 ? TrackSegmentSplitter.segments(from: trackPoints) : []
@@ -82,6 +85,7 @@ struct RouteMapPreview: View {
         self.mapStyle = mapStyle
         self.mapScope = mapScope
         self.framingCover = framingCover
+        self.highlightCoordinate = highlightCoordinate
     }
 
     var body: some View {
@@ -160,6 +164,18 @@ struct RouteMapPreview: View {
             if !isLoop, let finish = finishCoordinate {
                 Annotation("Finish", coordinate: finish, anchor: .center) {
                     EndpointMarker(kind: .finish)
+                }
+                .annotationTitles(.hidden)
+            }
+
+            if let highlightCoordinate {
+                Annotation("Selected", coordinate: highlightCoordinate, anchor: .center) {
+                    Circle()
+                        .fill(routeColor)
+                        .frame(width: 16, height: 16)
+                        .overlay(Circle().stroke(.white, lineWidth: 3))
+                        .shadow(color: .black.opacity(0.3), radius: 3, y: 1)
+                        .accessibilityHidden(true)
                 }
                 .annotationTitles(.hidden)
             }
@@ -294,6 +310,8 @@ struct RouteMapFullscreenView: View {
     @State private var topBarHeight: CGFloat = 0
     /// Where the panel starts, in screen points from the top.
     @State private var panelTop: CGFloat = 0
+    /// The spot inspected on the elevation profile, in metres along the route.
+    @State private var scrubbedDistance: Double?
 
     enum Style: String, CaseIterable, Identifiable {
         case standard = "Standard"
@@ -330,7 +348,8 @@ struct RouteMapFullscreenView: View {
             interactive: true,
             mapStyle: style.mapStyle,
             mapScope: mapScope,
-            framingCover: framingCover
+            framingCover: framingCover,
+            highlightCoordinate: scrubbedDistance.flatMap(routeCoordinate(atDistance:))
         )
         .id(style)
         .mapControls {
@@ -349,7 +368,8 @@ struct RouteMapFullscreenView: View {
                     gainMeters: elevationGainMeters,
                     lossMeters: elevationLossMeters,
                     progress: progress,
-                    isExpanded: $isPanelExpanded
+                    isExpanded: $isPanelExpanded,
+                    onScrub: { scrubbedDistance = $0 }
                 )
                 .padding(.horizontal, 10)
                 .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
@@ -417,6 +437,22 @@ struct RouteMapFullscreenView: View {
         .padding(.horizontal)
     }
 
+    /// The point `distance` metres along the route, between the two route points around it.
+    private func routeCoordinate(atDistance distance: Double) -> CLLocationCoordinate2D? {
+        guard let first = routePoints.first else { return nil }
+        guard let upper = routePoints.firstIndex(where: { $0.distanceFromStartMeters >= distance }) else {
+            return routePoints.last.map { CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude) }
+        }
+        guard upper > 0 else { return CLLocationCoordinate2D(latitude: first.latitude, longitude: first.longitude) }
+        let a = routePoints[upper - 1], b = routePoints[upper]
+        let span = b.distanceFromStartMeters - a.distanceFromStartMeters
+        let t = span > 0 ? (distance - a.distanceFromStartMeters) / span : 0
+        return CLLocationCoordinate2D(
+            latitude: a.latitude + (b.latitude - a.latitude) * t,
+            longitude: a.longitude + (b.longitude - a.longitude) * t
+        )
+    }
+
     /// Places you on the route as you move. Uses the location permission the app already has;
     /// without it the panel just shows the route's totals.
     private func followLocation() async {
@@ -445,6 +481,8 @@ struct RouteProgressPanel: View {
     let routePoints: [RoutePoint]
     let progress: RouteProgressEstimate?
     @Binding var isExpanded: Bool
+    /// Told the distance inspected on the profile while you drag across it, and nil after.
+    var onScrub: ((Double?) -> Void)?
 
     /// Further than this and you are not on the route, so there is no "you are here".
     static let onRouteToleranceMeters: Double = 300
@@ -458,11 +496,13 @@ struct RouteProgressPanel: View {
         gainMeters: Double? = nil,
         lossMeters: Double? = nil,
         progress: RouteProgressEstimate?,
-        isExpanded: Binding<Bool>
+        isExpanded: Binding<Bool>,
+        onScrub: ((Double?) -> Void)? = nil
     ) {
         self.routePoints = routePoints
         self.progress = progress
         _isExpanded = isExpanded
+        self.onScrub = onScrub
         profile = ProfilePoint.elevation(from: routePoints)
         let elevations = routePoints.compactMap(\.elevationMeters)
         let gainLoss = ElevationStatistics.gainAndLoss(
@@ -514,7 +554,8 @@ struct RouteProgressPanel: View {
                     seriesName: "Elevation",
                     valueUnit: .elevation,
                     height: 140,
-                    markerDistanceMeters: onRouteProgress?.distanceAlongMeters
+                    markerDistanceMeters: onRouteProgress?.distanceAlongMeters,
+                    onSelectionChange: onScrub
                 )
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
             }
