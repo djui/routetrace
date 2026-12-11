@@ -17,14 +17,22 @@ final class WatchCloudRouteSyncService {
         isSyncing = true
         defer { isSyncing = false }
 
-        do {
-            try RouteTracePaths.ensureDirectoriesExist()
-            let store = WatchRouteStore.shared
+        let store = WatchRouteStore.shared
+        let routesRoot = store.routesRootURL
+        // Only the raw payloads are read here; decoding and writing routes happens off the main
+        // thread, which a watch can't spare for it without freezing the UI.
+        let payloads = entities
+            .filter { !store.isDeletedOnWatch($0.id) }
+            .map { (id: $0.id, data: $0.routePackageData) }
 
-            for entity in entities where !store.isDeletedOnWatch(entity.id) {
-                guard let package = try entity.decodedPackage() else { continue }
-                try materializeRouteIfNeeded(routeID: entity.id, package: package, routesRoot: store.routesRootURL)
-            }
+        do {
+            try await Task.detached(priority: .utility) {
+                try RouteTracePaths.ensureDirectoriesExist()
+                for payload in payloads {
+                    guard let package = try RouteEntity.decodePackage(from: payload.data) else { continue }
+                    try Self.materializeRouteIfNeeded(routeID: payload.id, package: package, routesRoot: routesRoot)
+                }
+            }.value
 
             await store.reload()
             lastSyncedAt = Date()
@@ -34,7 +42,7 @@ final class WatchCloudRouteSyncService {
         }
     }
 
-    private func materializeRouteIfNeeded(routeID: UUID, package: RoutePackage, routesRoot: URL) throws {
+    private nonisolated static func materializeRouteIfNeeded(routeID: UUID, package: RoutePackage, routesRoot: URL) throws {
         let routeDirectory = routesRoot.appendingPathComponent(routeID.uuidString, isDirectory: true)
         let routeJSON = routeDirectory.appendingPathComponent("route.json")
 
