@@ -20,8 +20,12 @@ struct RouteListView: View {
         Group {
             if activeViewModel.isActive {
                 ActiveRouteContainerView(viewModel: activeViewModel)
-            } else {
+            } else if isReadyForStartRequests {
                 libraryNavigationStack
+            } else {
+                // Not the library yet: a route in progress reopens first, and the library's reorder
+                // container crashed inside SwiftUI when removed right after it was created.
+                ProgressView()
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: RouteTraceIntentNotifications.pauseResumeActivity)) { _ in

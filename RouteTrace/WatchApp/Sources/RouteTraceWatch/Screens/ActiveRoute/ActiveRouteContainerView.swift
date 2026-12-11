@@ -95,7 +95,12 @@ struct ActiveRouteContainerView: View {
                     HStack(spacing: 0) {
                         ForEach(availablePages) { page in
                             pageView(for: page)
-                                .containerRelativeFrame([.horizontal, .vertical])
+                                // Width only: sizing pages to the container's height too never
+                                // settled on Apple Watch Ultra's screen, so the watch froze on
+                                // "Starting…" or at launch with a route in progress (0x8BADF00D).
+                                // The scroll view already offers its full height.
+                                .containerRelativeFrame(.horizontal)
+                                .frame(maxHeight: .infinity)
                                 .id(page)
                         }
                     }
