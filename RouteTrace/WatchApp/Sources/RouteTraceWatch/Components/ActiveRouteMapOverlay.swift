@@ -3,11 +3,36 @@ import RouteTraceShared
 import SwiftUI
 
 enum ActiveRouteMapOverlay {
+    /// The route as map coordinates. Converted once per route and kept, since the live map
+    /// asks for them on every location update.
+    @MainActor
     static func routeCoordinates(_ route: RoutePackage) -> [CLLocationCoordinate2D] {
-        route.route.map {
+        let key = RouteCoordinatesKey(route)
+        if let cached = coordinateCache, cached.key == key {
+            return cached.coordinates
+        }
+        let coordinates = route.route.map {
             CLLocationCoordinate2D(latitude: $0.latitude, longitude: $0.longitude)
         }
+        coordinateCache = (key, coordinates)
+        return coordinates
     }
+
+    private struct RouteCoordinatesKey: Equatable {
+        let id: UUID
+        let count: Int
+        let first: GeoCoordinate?
+        let last: GeoCoordinate?
+
+        init(_ route: RoutePackage) {
+            id = route.id
+            count = route.route.count
+            first = route.route.first?.coordinate
+            last = route.route.last?.coordinate
+        }
+    }
+
+    @MainActor private static var coordinateCache: (key: RouteCoordinatesKey, coordinates: [CLLocationCoordinate2D])?
 
     static func clLocation(_ coordinate: GeoCoordinate) -> CLLocationCoordinate2D {
         CLLocationCoordinate2D(latitude: coordinate.latitude, longitude: coordinate.longitude)
@@ -18,55 +43,45 @@ enum ActiveRouteMapOverlay {
         viewModel.displayTrack.map(clLocation)
     }
 
+    /// The route split at `progress` metres into the part behind you and the part ahead.
+    /// Finds the split by binary search over the cached coordinates rather than walking and
+    /// converting the whole route on every location update.
+    @MainActor
     static func splitRouteCoordinates(
         _ route: RoutePackage,
         atProgressMeters progress: Double
     ) -> (traveled: [CLLocationCoordinate2D], remaining: [CLLocationCoordinate2D]) {
         let points = route.route
-        guard points.count >= 2 else {
-            let coords = routeCoordinates(route)
+        let coords = routeCoordinates(route)
+        guard points.count >= 2, let last = points.last else {
             return progress > 0 ? (coords, []) : ([], coords)
         }
-
-        var traveled: [CLLocationCoordinate2D] = []
-        var remaining: [CLLocationCoordinate2D] = []
-        var foundSplit = false
-
-        for index in 0 ..< (points.count - 1) {
-            let start = points[index]
-            let end = points[index + 1]
-            let segStart = start.distanceFromStartMeters
-            let segEnd = end.distanceFromStartMeters
-
-            if !foundSplit {
-                if progress >= segEnd {
-                    traveled.append(clLocation(start.coordinate))
-                } else if progress > segStart {
-                    let ratio = (progress - segStart) / max(0.001, segEnd - segStart)
-                    let lat = start.latitude + (end.latitude - start.latitude) * ratio
-                    let lon = start.longitude + (end.longitude - start.longitude) * ratio
-                    let split = CLLocationCoordinate2D(latitude: lat, longitude: lon)
-                    traveled.append(clLocation(start.coordinate))
-                    traveled.append(split)
-                    remaining.append(split)
-                    foundSplit = true
-                } else {
-                    remaining.append(clLocation(start.coordinate))
-                }
-            } else {
-                remaining.append(clLocation(start.coordinate))
-            }
+        guard progress < last.distanceFromStartMeters else {
+            return (coords, [])
         }
 
-        if let last = points.last {
-            if foundSplit || progress >= last.distanceFromStartMeters {
-                if !foundSplit { traveled.append(clLocation(last.coordinate)) }
-                else { remaining.append(clLocation(last.coordinate)) }
-            } else {
-                remaining.append(clLocation(last.coordinate))
-            }
+        // The first point beyond the progress.
+        var low = 0, high = points.count - 1
+        while low < high {
+            let mid = (low + high) / 2
+            if points[mid].distanceFromStartMeters > progress { high = mid } else { low = mid + 1 }
         }
+        let next = low
+        guard next > 0 else { return ([], coords) }
 
+        let start = points[next - 1], end = points[next]
+        guard progress > start.distanceFromStartMeters else {
+            return (Array(coords[..<(next - 1)]), Array(coords[(next - 1)...]))
+        }
+        let ratio = (progress - start.distanceFromStartMeters) / max(0.001, end.distanceFromStartMeters - start.distanceFromStartMeters)
+        let split = CLLocationCoordinate2D(
+            latitude: start.latitude + (end.latitude - start.latitude) * ratio,
+            longitude: start.longitude + (end.longitude - start.longitude) * ratio
+        )
+        var traveled = Array(coords[..<next])
+        traveled.append(split)
+        var remaining = [split]
+        remaining.append(contentsOf: coords[next...])
         return (traveled, remaining)
     }
 

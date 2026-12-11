@@ -12,6 +12,8 @@ struct RouteDetailView: View {
     @Bindable var route: RouteEntity
 
     @State private var routePackage: RoutePackage?
+    /// The elevation card's samples, derived once per package rather than on every redraw.
+    @State private var elevationProfile: [ProfilePoint] = []
     @State private var isBusy = false
     @State private var errorMessage: String?
     @State private var isMapFullscreenPresented = false
@@ -96,7 +98,17 @@ struct RouteDetailView: View {
             Text("The route stays. Only the downloaded map tiles are removed.")
         }
         .task(id: packageRevision) {
-            routePackage = try? routeStore.loadRoutePackage(for: route)
+            // Decoded off the main thread, so pushing this screen doesn't stall.
+            guard let package = try? await routeStore.routePackage(for: route) else { return }
+            // Ready the map's lines before the map appears, and for the full-screen map.
+            _ = await RouteMapGeometryCache.shared.prepare(routePoints: package.route)
+            let route = package.route
+            let profile = await Task.detached(priority: .userInitiated) {
+                ProfilePoint.elevation(from: route)
+            }.value
+            guard !Task.isCancelled else { return }
+            elevationProfile = profile
+            routePackage = package
         }
         #if canImport(WatchConnectivity)
         .onAppear {
@@ -198,8 +210,8 @@ struct RouteDetailView: View {
 
     @ViewBuilder
     private var elevationCard: some View {
-        if let routePackage, routePackage.hasElevationData {
-            let points = ProfilePoint.elevation(from: routePackage.route)
+        if let routePackage, routePackage.hasElevationData, !elevationProfile.isEmpty {
+            let points = elevationProfile
             VStack(alignment: .leading, spacing: 12) {
                 CardHeader(title: "Elevation", systemImage: "mountain.2.fill")
                 ProfileChart(

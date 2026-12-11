@@ -167,7 +167,13 @@ struct WatchMapCanvas: View {
         }
 
         let progress = viewModel.navigationSnapshot?.progressDistanceMeters ?? 0
-        let splitIndex = route.route.firstIndex { $0.distanceFromStartMeters > progress } ?? route.route.count
+        // The first point beyond the progress, by binary search: this runs every frame.
+        var low = 0, high = route.route.count
+        while low < high {
+            let mid = (low + high) / 2
+            if route.route[mid].distanceFromStartMeters > progress { high = mid } else { low = mid + 1 }
+        }
+        let splitIndex = low
 
         strokeRoute(units[0..<min(splitIndex + 1, units.count)], project: project, color: RouteAppearance.routeColor.opacity(0.35), in: &map)
         strokeRoute(units[max(0, splitIndex - 1)..<units.count], project: project, color: RouteAppearance.routeColor, in: &map)

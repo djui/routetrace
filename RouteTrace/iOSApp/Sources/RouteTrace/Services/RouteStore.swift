@@ -42,13 +42,16 @@ final class RouteStore: ObservableObject {
     private var thumbnailCache: [UUID: (stamp: String, points: [GeoCoordinate])] = [:]
     private var rowPreviewCache: [UUID: (stamp: String, preview: ListRowPreviewData)] = [:]
     private var activitySummaryCache: [UUID: ActivitySummary] = [:]
+    /// Decoded route packages, keyed by the payload they were decoded from and the local tile
+    /// count, so screens and list rows don't decode the same JSON again on the main thread.
+    private var packageCache: [UUID: (payload: Data, tiles: Int, package: RoutePackage)] = [:]
 
     /// Called after a route package is persisted locally. Used for automatic Watch transfer.
     var onRoutePackageSaved: ((UUID) -> Void)?
     /// Called after a route was deleted, so the Watch can drop its copy too.
     var onRouteDeleted: ((UUID) -> Void)?
 
-    static let thumbnailPointLimit = 160
+    nonisolated static let thumbnailPointLimit = 160
 
     init(context: ModelContext) {
         self.context = context
@@ -141,17 +144,47 @@ final class RouteStore: ObservableObject {
     /// on other devices); offline map data is device-local, so the manifest reflects the tiles
     /// actually present on this device.
     func loadRoutePackage(for entity: RouteEntity) throws -> RoutePackage {
+        if let cached = cachedPackage(for: entity) { return cached }
+        let payload = entity.routePackageData
+        let package = try Self.decodeRoutePackage(payload: payload, routeDirectory: entity.routeDirectoryURL)
+        packageCache[entity.id] = (payload, entity.offlineTileCount, package)
+        return package
+    }
+
+    /// Like `loadRoutePackage(for:)`, but decodes off the main thread so opening a route doesn't
+    /// stall the navigation animation.
+    func routePackage(for entity: RouteEntity) async throws -> RoutePackage {
+        if let cached = cachedPackage(for: entity) { return cached }
+        let id = entity.id
+        let payload = entity.routePackageData
+        let tiles = entity.offlineTileCount
+        let directory = entity.routeDirectoryURL
+        let package = try await Task.detached(priority: .userInitiated) {
+            try Self.decodeRoutePackage(payload: payload, routeDirectory: directory)
+        }.value
+        packageCache[id] = (payload, tiles, package)
+        return package
+    }
+
+    private func cachedPackage(for entity: RouteEntity) -> RoutePackage? {
+        guard let cached = packageCache[entity.id],
+              cached.tiles == entity.offlineTileCount,
+              cached.payload == entity.routePackageData else { return nil }
+        return cached.package
+    }
+
+    private nonisolated static func decodeRoutePackage(payload: Data, routeDirectory: URL) throws -> RoutePackage {
         let package: RoutePackage
-        if let synced = try? entity.decodedPackage() {
+        if let synced = try? RouteEntity.decodePackage(from: payload) {
             package = synced
         } else {
-            let routeJSON = entity.routeDirectoryURL.appendingPathComponent("route.json")
+            let routeJSON = routeDirectory.appendingPathComponent("route.json")
             guard FileManager.default.fileExists(atPath: routeJSON.path) else {
                 throw RouteStoreError.routePackageUnavailable
             }
-            package = try RoutePackaging.loadRoutePackage(from: entity.routeDirectoryURL)
+            package = try RoutePackaging.loadRoutePackage(from: routeDirectory)
         }
-        return package.withLocalOfflineManifest(in: entity.routeDirectoryURL)
+        return package.withLocalOfflineManifest(in: routeDirectory)
     }
 
     func routepackURL(for entity: RouteEntity) -> URL {
@@ -456,17 +489,32 @@ final class RouteStore: ObservableObject {
         (try? entity.decodedRecording()) ?? entity.recording
     }
 
+    /// Like `recording(for:)`, but decodes the track off the main thread.
+    func loadRecording(for entity: ActivityEntity) async -> ActivityRecording {
+        let payload = entity.activityPayloadData
+        guard !payload.isEmpty else { return entity.recording }
+        let decoded = await Task.detached(priority: .userInitiated) {
+            try? RouteTracePayloadCoding.decode(ActivityRecording.self, from: payload)
+        }.value
+        return decoded ?? entity.recording
+    }
+
     func summary(for entity: ActivityEntity) -> ActivitySummary {
         if let cached = activitySummaryCache[entity.id] {
             return cached
         }
-        let recording = recording(for: entity)
+        let summary = Self.makeSummary(for: recording(for: entity))
+        activitySummaryCache[entity.id] = summary
+        return summary
+    }
+
+    nonisolated static func makeSummary(for recording: ActivityRecording) -> ActivitySummary {
         let distance = ActivityTrackStatistics.gpsDistanceMeters(from: recording.trackPoints)
         let thumbnail = ProfileDownsampler.downsample(
             recording.trackPoints.map(\.coordinate),
-            maxCount: Self.thumbnailPointLimit
+            maxCount: thumbnailPointLimit
         )
-        let summary = ActivitySummary(
+        return ActivitySummary(
             distanceMeters: distance > 0 ? distance : recording.totalDistanceMeters,
             elapsedSeconds: recording.elapsedSeconds,
             movingSeconds: MovingTime.seconds(in: recording.trackPoints, activity: recording.activityKind),
@@ -491,8 +539,34 @@ final class RouteStore: ObservableObject {
                 isLoop: ListPreview.isLoop(thumbnail, lengthMeters: distance)
             )
         )
-        activitySummaryCache[entity.id] = summary
-        return summary
+    }
+
+    /// Works out the list rows' figures off the main thread, so the lists open and scroll
+    /// without decoding every route and track on the main thread first.
+    func prewarmListCaches() async {
+        for entity in (try? fetchActivities()) ?? [] where activitySummaryCache[entity.id] == nil {
+            let id = entity.id
+            let recording = await loadRecording(for: entity)
+            let summary = await Task.detached(priority: .utility) {
+                Self.makeSummary(for: recording)
+            }.value
+            if activitySummaryCache[id] == nil {
+                activitySummaryCache[id] = summary
+            }
+        }
+
+        for entity in (try? fetchRoutes()) ?? [] {
+            let stamp = entity.thumbnailStamp
+            guard rowPreviewCache[entity.id]?.stamp != stamp,
+                  let package = try? await routePackage(for: entity) else { continue }
+            let id = entity.id
+            let distance = entity.distanceMeters
+            let preview = await Task.detached(priority: .utility) {
+                Self.makeRowPreview(for: package, lengthMeters: distance)
+            }.value
+            rowPreviewCache[id] = (stamp, preview)
+            thumbnailCache[id] = (stamp, preview.coordinates)
+        }
     }
 
     // MARK: - Thumbnails
@@ -517,22 +591,27 @@ final class RouteStore: ObservableObject {
             return cached.preview
         }
         guard let package = try? loadRoutePackage(for: entity) else { return .empty }
-        let coordinates = ProfileDownsampler.downsample(
-            package.route.map(\.coordinate),
-            maxCount: Self.thumbnailPointLimit
-        )
-        let preview = ListRowPreviewData(
-            coordinates: coordinates,
-            elevationProfile: ListPreview.elevationProfile(package.route.map(\.elevationMeters)),
-            isLoop: ListPreview.isLoop(coordinates, lengthMeters: entity.distanceMeters)
-        )
+        let preview = Self.makeRowPreview(for: package, lengthMeters: entity.distanceMeters)
         rowPreviewCache[entity.id] = (stamp, preview)
         return preview
+    }
+
+    private nonisolated static func makeRowPreview(for package: RoutePackage, lengthMeters: Double) -> ListRowPreviewData {
+        let coordinates = ProfileDownsampler.downsample(
+            package.route.map(\.coordinate),
+            maxCount: thumbnailPointLimit
+        )
+        return ListRowPreviewData(
+            coordinates: coordinates,
+            elevationProfile: ListPreview.elevationProfile(package.route.map(\.elevationMeters)),
+            isLoop: ListPreview.isLoop(coordinates, lengthMeters: lengthMeters)
+        )
     }
 
     private func invalidateCaches(for routeID: UUID) {
         thumbnailCache[routeID] = nil
         rowPreviewCache[routeID] = nil
+        packageCache[routeID] = nil
     }
 
     // MARK: - Sync
