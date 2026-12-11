@@ -95,6 +95,7 @@ struct RouteTraceRootView: View {
         #endif
 
         try? await store.restoreCloudBackedFilesIfNeeded()
+        await store.prewarmListCaches()
     }
 
     private var loadingView: some View {

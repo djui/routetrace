@@ -61,6 +61,8 @@ private struct OfflineRoutePreviewMap: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @State private var tiles = TileImageCache()
+    /// The route projected and thinned once, rather than again each time a tile arrives.
+    @State private var projection = RouteProjection()
 
     private static let tileSide: Double = 256
     /// Room around the route so it doesn't touch the edges.
@@ -78,7 +80,7 @@ private struct OfflineRoutePreviewMap: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let units = route.route.map { GeometryUnits.unit(for: $0.coordinate) }
+            let units = projection.units(for: route)
             let frame = frame(for: units, size: proxy.size)
             Canvas(opaque: true) { context, size in
                 draw(units: units, frame: frame, in: &context, size: size)
@@ -163,5 +165,26 @@ private struct OfflineRoutePreviewMap: View {
         let dot = CGRect(x: first.x - 4, y: first.y - 4, width: 8, height: 8)
         context.fill(Path(ellipseIn: dot.insetBy(dx: -1.5, dy: -1.5)), with: .color(.white))
         context.fill(Path(ellipseIn: dot), with: .color(.green))
+    }
+}
+
+/// The route in Web Mercator units, thinned to what a watch-sized preview can show.
+/// A plain class: filled on first use and not observed, so reading it doesn't redraw anything.
+private final class RouteProjection {
+    private var key: (id: UUID, count: Int, first: GeoCoordinate?)?
+    private var cached: [SIMD2<Double>] = []
+
+    /// The preview is a few hundred points across; more vertices than this are invisible.
+    private static let maxPoints = 400
+
+    func units(for route: RoutePackage) -> [SIMD2<Double>] {
+        let first = route.route.first?.coordinate
+        if let key, key.id == route.id, key.count == route.route.count, key.first == first {
+            return cached
+        }
+        let thinned = ProfileDownsampler.downsample(route.route, maxCount: Self.maxPoints)
+        cached = thinned.map { GeometryUnits.unit(for: $0.coordinate) }
+        key = (route.id, route.route.count, first)
+        return cached
     }
 }

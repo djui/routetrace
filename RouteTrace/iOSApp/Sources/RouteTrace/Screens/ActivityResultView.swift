@@ -286,10 +286,17 @@ struct ActivityResultView: View {
 
     /// The coloring options this activity has data for.
     private var availableTrackColorings: [TrackColorMetric] {
+        Self.availableTrackColorings(zones: recording?.workoutZones(for: .heartRate), ranges: trackRanges)
+    }
+
+    private static func availableTrackColorings(
+        zones: WorkoutZones?,
+        ranges: [TrackColorMetric: ClosedRange<Double>]
+    ) -> [TrackColorMetric] {
         TrackColorMetric.allCases.filter { metric in
             switch metric {
-            case .heartRateZones: recording?.workoutZones(for: .heartRate) != nil
-            case .speed, .elevation: trackRanges[metric] != nil
+            case .heartRateZones: zones != nil
+            case .speed, .elevation: ranges[metric] != nil
             case .plain: true
             }
         }
@@ -511,21 +518,40 @@ struct ActivityResultView: View {
     // MARK: - Actions
 
     private func load() async {
-        let decoded = routeStore.recording(for: activity)
-        recording = decoded
+        // Decoded off the main thread, so pushing this screen doesn't stall.
+        let decoded = await routeStore.loadRecording(for: activity)
 
         linkedRoute = try? routeStore.fetchRoute(id: decoded.routeId)
-        let liveRoute = linkedRoute.flatMap { try? routeStore.loadRoutePackage(for: $0) }
-        plannedRoute = decoded.resolvedPlannedRoutePoints(liveRoute: liveRoute)
+        var liveRoute: RoutePackage?
+        if let linkedRoute {
+            liveRoute = try? await routeStore.routePackage(for: linkedRoute)
+        }
+        let planned = decoded.resolvedPlannedRoutePoints(liveRoute: liveRoute)
 
         let trackPoints = decoded.trackPoints
-        (profile, trackRanges) = await Task.detached(priority: .userInitiated) {
+        let (samples, ranges) = await Task.detached(priority: .userInitiated) {
             var ranges: [TrackColorMetric: ClosedRange<Double>] = [:]
             for metric in [TrackColorMetric.speed, .elevation] {
                 ranges[metric] = MetricTrackSegmenter.track(from: trackPoints, metric: metric)?.range
             }
             return (ActivityTrackStatistics.profileSamples(from: trackPoints), ranges)
         }.value
+
+        // Ready the map's lines in the coloring it will open with, so it shows up drawn once
+        // rather than empty and then again in another coloring.
+        let zones = decoded.workoutZones(for: .heartRate)
+        let available = Self.availableTrackColorings(zones: zones, ranges: ranges)
+        _ = await RouteMapGeometryCache.shared.prepare(
+            routePoints: planned,
+            trackPoints: trackPoints,
+            trackZones: zones,
+            trackColoring: available.contains(trackColoring) ? trackColoring : .plain
+        )
+        guard !Task.isCancelled else { return }
+        plannedRoute = planned
+        trackRanges = ranges
+        profile = samples
+        recording = decoded
     }
 
     private func deleteActivity() {

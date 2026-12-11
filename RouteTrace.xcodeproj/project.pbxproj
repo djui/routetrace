@@ -11,6 +11,7 @@
 		30680bac1e661b1011d85a6b /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ListRowPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3b94f999c415be8e1a23a593 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ListRowPreview.swift */; };
 		3c9fb5b3171b3def3de86db5 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ProfileChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36bda56afb403c50b557eec1 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ProfileChart.swift */; };
 		333fd27a1ef880cb3d3cfe91 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3a1499d6a16e3ceda114c9b1 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteDesign.swift */; };
+		3b76af4c1e070c110cb48ba7 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteMapGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3bfcfb513ca928ca3b5284fe /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteMapGeometry.swift */; };
 		3d9c1b9fe82ec20139b0247a /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteMapPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33d23e167919a0005bfc9860 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteMapPreview.swift */; };
 		393a0b9f40d981c2332cb257 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ZoneTimeChart.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3854b31d6c68c407f9b628e6 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ZoneTimeChart.swift */; };
 		3575adf5b5dd94ebcf896de3 /* RouteTrace/iOSApp/Sources/RouteTrace/Helpers/DemoData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 33ef47184ff2d9e741e7bb9e /* RouteTrace/iOSApp/Sources/RouteTrace/Helpers/DemoData.swift */; };
@@ -228,6 +229,7 @@
 		3b94f999c415be8e1a23a593 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ListRowPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Components/ListRowPreview.swift; sourceTree = "<group>"; };
 		36bda56afb403c50b557eec1 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ProfileChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Components/ProfileChart.swift; sourceTree = "<group>"; };
 		3a1499d6a16e3ceda114c9b1 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteDesign.swift; sourceTree = "<group>"; };
+		3bfcfb513ca928ca3b5284fe /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteMapGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteMapGeometry.swift; sourceTree = "<group>"; };
 		33d23e167919a0005bfc9860 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteMapPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteMapPreview.swift; sourceTree = "<group>"; };
 		3854b31d6c68c407f9b628e6 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ZoneTimeChart.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Components/ZoneTimeChart.swift; sourceTree = "<group>"; };
 		33ef47184ff2d9e741e7bb9e /* RouteTrace/iOSApp/Sources/RouteTrace/Helpers/DemoData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteTrace/iOSApp/Sources/RouteTrace/Helpers/DemoData.swift; sourceTree = "<group>"; };
@@ -322,6 +324,7 @@
 				3b94f999c415be8e1a23a593 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ListRowPreview.swift */,
 				36bda56afb403c50b557eec1 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ProfileChart.swift */,
 				3a1499d6a16e3ceda114c9b1 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteDesign.swift */,
+				3bfcfb513ca928ca3b5284fe /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteMapGeometry.swift */,
 				33d23e167919a0005bfc9860 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteMapPreview.swift */,
 				3854b31d6c68c407f9b628e6 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ZoneTimeChart.swift */,
 				33ef47184ff2d9e741e7bb9e /* RouteTrace/iOSApp/Sources/RouteTrace/Helpers/DemoData.swift */,
@@ -677,6 +680,7 @@
 				30680bac1e661b1011d85a6b /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ListRowPreview.swift in Sources */,
 				3c9fb5b3171b3def3de86db5 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ProfileChart.swift in Sources */,
 				333fd27a1ef880cb3d3cfe91 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteDesign.swift in Sources */,
+				3b76af4c1e070c110cb48ba7 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteMapGeometry.swift in Sources */,
 				3d9c1b9fe82ec20139b0247a /* RouteTrace/iOSApp/Sources/RouteTrace/Components/RouteMapPreview.swift in Sources */,
 				393a0b9f40d981c2332cb257 /* RouteTrace/iOSApp/Sources/RouteTrace/Components/ZoneTimeChart.swift in Sources */,
 				3575adf5b5dd94ebcf896de3 /* RouteTrace/iOSApp/Sources/RouteTrace/Helpers/DemoData.swift in Sources */,
