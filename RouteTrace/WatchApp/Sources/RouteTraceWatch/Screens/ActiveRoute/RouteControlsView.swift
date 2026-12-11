@@ -111,15 +111,17 @@ private struct WorkoutControlButtonStyle: ButtonStyle {
 
     @Environment(\.isEnabled) private var isEnabled
 
-    /// Short like the Workout app's buttons, so the page keeps room for the clock and status.
-    static let buttonHeight: CGFloat = 50
+    /// Grows into the room left under the clock and status, within these bounds, so the
+    /// buttons fill the page on larger watches without crowding the status on smaller ones.
+    static let minButtonHeight: CGFloat = 50
+    static let maxButtonHeight: CGFloat = 72
 
     func makeBody(configuration: Configuration) -> some View {
         VStack(spacing: 3) {
             configuration.label
                 .foregroundStyle(isEnabled ? tint : .gray)
                 .frame(maxWidth: .infinity)
-                .frame(height: Self.buttonHeight)
+                .frame(minHeight: Self.minButtonHeight, maxHeight: Self.maxButtonHeight)
                 .background(
                     (isEnabled ? tint : .gray).opacity(0.25),
                     in: Capsule()

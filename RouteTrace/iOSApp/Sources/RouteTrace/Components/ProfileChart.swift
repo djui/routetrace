@@ -30,6 +30,8 @@ struct ProfileChart: View {
     var fillsArea = true
     /// Where you are along the route, in metres, drawn as a red line and dot.
     private let markerDistance: Double?
+    /// Told the inspected distance, in metres, while you drag across the chart, and nil after.
+    private let onSelectionChange: ((Double?) -> Void)?
 
     /// Samples converted to display units: kilometres or miles, and metres or feet.
     private let points: [PlotPoint]
@@ -51,7 +53,8 @@ struct ProfileChart: View {
         height: CGFloat = 190,
         fillsArea: Bool = true,
         maxPoints: Int = 300,
-        markerDistanceMeters: Double? = nil
+        markerDistanceMeters: Double? = nil,
+        onSelectionChange: ((Double?) -> Void)? = nil
     ) {
         let units = UnitPreference.shared.units
         let perValueUnit: Double
@@ -85,6 +88,7 @@ struct ProfileChart: View {
         valueDomain = (minValue - padding)...(maxValue + padding)
         distanceDomain = 0...max(thinned.last?.distance ?? 1, 0.01)
         markerDistance = markerDistanceMeters.map { $0 / units.metersPerDistanceUnit }
+        self.onSelectionChange = onSelectionChange
     }
 
     /// The profile at the marker, interpolated between the two samples around it.
@@ -169,6 +173,10 @@ struct ProfileChart: View {
         .chartXScale(domain: distanceDomain)
         .chartYScale(domain: valueDomain)
         .chartXSelection(value: $selectedDistance)
+        .onChange(of: selectedPoint?.id) { _, _ in
+            // The sample the dot sits on, so the map shows the same spot.
+            onSelectionChange?(selectedPoint.map { $0.distance * units.metersPerDistanceUnit })
+        }
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 5)) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5, dash: [2, 3]))
