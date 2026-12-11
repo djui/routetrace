@@ -36,6 +36,7 @@ struct RouteTraceWatchApp: App {
                 .environment(preferences)
                 .background {
                     CloudRouteSyncView()
+                    CloudActivitySyncView()
                 }
         }
         .modelContainer(modelContainer)
