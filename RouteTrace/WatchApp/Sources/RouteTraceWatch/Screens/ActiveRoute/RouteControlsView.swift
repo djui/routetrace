@@ -14,9 +14,20 @@ struct RouteControlsView: View {
         if isLuminanceReduced {
             ActiveRouteDimmedSummary(viewModel: viewModel)
         } else {
-            // No timer here: the buttons get the whole page, and the paused state already shows
-            // by the clock and on the Resume button.
-            VStack(spacing: 0) {
+            // Like the Workout app: the clock stays clear at the top, with the state (Paused, or
+            // the activity) under it, and short buttons below.
+            VStack(alignment: .trailing, spacing: 6) {
+                Text(viewModel.isPaused ? "Paused" : viewModel.activityKind.displayName)
+                    .font(.headline)
+                    .foregroundStyle(Self.statusColor)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .contentTransition(.opacity)
+                    .animation(.snappy, value: viewModel.isPaused)
+                    .padding(.trailing, 6)
+
+                Spacer(minLength: 0)
+
                 // Wide buttons with the label underneath, so no label is ever squeezed or wrapped.
                 Grid(horizontalSpacing: 10, verticalSpacing: 8) {
                     GridRow {
@@ -51,7 +62,8 @@ struct RouteControlsView: View {
                     }
                 }
             }
-            .padding(.top, 4)
+            // Below the clock.
+            .padding(.top, RouteAppearance.watchMapDistanceTopInset)
             // Clear of the page dots, which sit at the bottom edge of the screen.
             .padding(.bottom, 18)
             .padding(.horizontal, 8)
@@ -59,6 +71,9 @@ struct RouteControlsView: View {
             .routeScreenBackground()
         }
     }
+
+    /// The Workout app's status green.
+    private static let statusColor = Color(red: 0.78, green: 0.96, blue: 0.3)
 
     private func addMarker() {
         guard let marker = viewModel.addMarker() else {
@@ -96,14 +111,18 @@ private struct WorkoutControlButtonStyle: ButtonStyle {
 
     @Environment(\.isEnabled) private var isEnabled
 
+    /// Short like the Workout app's buttons, so the page keeps room for the clock and status.
+    static let buttonHeight: CGFloat = 50
+
     func makeBody(configuration: Configuration) -> some View {
         VStack(spacing: 3) {
             configuration.label
                 .foregroundStyle(isEnabled ? tint : .gray)
-                .frame(maxWidth: .infinity, minHeight: 40, maxHeight: .infinity)
+                .frame(maxWidth: .infinity)
+                .frame(height: Self.buttonHeight)
                 .background(
                     (isEnabled ? tint : .gray).opacity(0.25),
-                    in: RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    in: Capsule()
                 )
                 .scaleEffect(configuration.isPressed ? 0.94 : 1)
                 .animation(.snappy(duration: 0.15), value: configuration.isPressed)
