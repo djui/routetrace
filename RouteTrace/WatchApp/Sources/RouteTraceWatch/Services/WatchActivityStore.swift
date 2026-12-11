@@ -8,6 +8,8 @@ struct WatchActivitySummary: Sendable {
     let averageSpeedMetersPerSecond: Double?
     let elevationGainMeters: Double?
     let thumbnail: [GeoCoordinate]
+    let elevationProfile: [Double]?
+    let isLoop: Bool
 
     init(_ recording: ActivityRecording) {
         let distance = ActivityTrackStatistics.gpsDistanceMeters(from: recording.trackPoints)
@@ -21,6 +23,8 @@ struct WatchActivitySummary: Sendable {
             fallback: recording.elevationGainMeters
         )
         thumbnail = ProfileDownsampler.downsample(recording.trackPoints.map(\.coordinate), maxCount: 120)
+        elevationProfile = ListPreview.elevationProfile(recording.trackPoints.map(\.altitudeMeters))
+        isLoop = ListPreview.isLoop(thumbnail, lengthMeters: distanceMeters)
     }
 }
 
@@ -90,7 +94,43 @@ final class WatchActivityStore {
         pruneIfNeeded()
     }
 
+    /// Adds activities from iCloud that this watch doesn't have, such as after reinstalling the
+    /// app. Activities deleted on the watch stay deleted.
+    func applyCloudActivities(_ payloads: [(id: UUID, data: Data)]) async {
+        let known = Set(activities.map(\.id))
+        let deleted = deletedIDs
+        let missing = payloads.filter { !known.contains($0.id) && !deleted.contains($0.id) }
+        guard !missing.isEmpty else { return }
+
+        let root = activitiesRootURL
+        let wrote = await Task.detached(priority: .utility) {
+            try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            var count = 0
+            for payload in missing {
+                // Only write what decodes, so a bad record can't break the list.
+                guard (try? RouteTracePayloadCoding.decode(ActivityRecording.self, from: payload.data)) != nil else { continue }
+                let url = root.appendingPathComponent("\(payload.id.uuidString).json")
+                // Never replace the watch's own copy, which may have newer edits.
+                guard !FileManager.default.fileExists(atPath: url.path) else { continue }
+                if (try? payload.data.write(to: url, options: .atomic)) != nil { count += 1 }
+            }
+            return count
+        }.value
+        if wrote > 0 {
+            await reload()
+            pruneIfNeeded()
+        }
+    }
+
+    private static let deletedActivitiesKey = "watch.deletedActivityIDs"
+
+    private var deletedIDs: Set<UUID> {
+        get { Set((UserDefaults.standard.stringArray(forKey: Self.deletedActivitiesKey) ?? []).compactMap(UUID.init)) }
+        set { UserDefaults.standard.set(newValue.map(\.uuidString), forKey: Self.deletedActivitiesKey) }
+    }
+
     func delete(id: UUID) async throws {
+        deletedIDs.insert(id)
         let url = fileURL(for: id)
         if fileManager.fileExists(atPath: url.path) {
             try fileManager.removeItem(at: url)

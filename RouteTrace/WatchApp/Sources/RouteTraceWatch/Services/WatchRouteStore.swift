@@ -2,6 +2,19 @@ import Foundation
 import Observation
 import RouteTraceShared
 
+/// A route's list-row figures: the downsampled path, whether it's a loop, and its elevation profile.
+struct WatchRouteRowPreview: Sendable {
+    let coordinates: [GeoCoordinate]
+    let isLoop: Bool
+    let elevationProfile: [Double]?
+
+    nonisolated init(_ route: RoutePackage) {
+        coordinates = ProfileDownsampler.downsample(route.route.map(\.coordinate), maxCount: 120)
+        isLoop = ListPreview.isLoop(coordinates, lengthMeters: route.distanceMeters)
+        elevationProfile = ListPreview.elevationProfile(route.route.map(\.elevationMeters))
+    }
+}
+
 @MainActor
 @Observable
 final class WatchRouteStore {
@@ -63,12 +76,20 @@ final class WatchRouteStore {
             }.value
             routes = loaded.map(\.package).sorted { $0.importedAt > $1.importedAt }
             routeDirectories = Dictionary(uniqueKeysWithValues: loaded.map { ($0.package.id, $0.directory) })
+            rowPreviews = Dictionary(uniqueKeysWithValues: loaded.map { ($0.package.id, $0.preview) })
         } catch {
             lastError = error.localizedDescription
         }
     }
 
-    private nonisolated static func loadPackages(in root: URL) throws -> [(package: RoutePackage, directory: URL)] {
+    /// What a route's list row draws, worked out when routes load rather than on every redraw.
+    private(set) var rowPreviews: [UUID: WatchRouteRowPreview] = [:]
+
+    func rowPreview(for route: RoutePackage) -> WatchRouteRowPreview {
+        rowPreviews[route.id] ?? WatchRouteRowPreview(route)
+    }
+
+    private nonisolated static func loadPackages(in root: URL) throws -> [(package: RoutePackage, directory: URL, preview: WatchRouteRowPreview)] {
         let fileManager = FileManager.default
         let contents = try fileManager.contentsOfDirectory(
             at: root,
@@ -80,7 +101,8 @@ final class WatchRouteStore {
                   let package = try? RoutePackaging.loadRoutePackage(from: url) else {
                 return nil
             }
-            return (normalizedOfflineStatus(package, directory: url), url)
+            let normalized = normalizedOfflineStatus(package, directory: url)
+            return (normalized, url, WatchRouteRowPreview(normalized))
         }
     }
 
