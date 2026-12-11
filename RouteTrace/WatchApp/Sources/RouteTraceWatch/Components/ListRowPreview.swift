@@ -15,7 +15,7 @@ struct MapRouteThumbnail: View {
     /// Changes whenever the path or the map changes; part of the cached file's name.
     let cacheKey: String
     var color: Color = RouteAppearance.routeColor
-    var size: CGFloat = 38
+    var size: CGFloat = 46
 
     @Environment(\.displayScale) private var displayScale
     @State private var image: CGImage?
@@ -223,8 +223,7 @@ struct ElevationSparkline: View {
     }
 }
 
-/// Figures followed by the elevation profile, which takes whatever width is left and
-/// disappears when there is none.
+/// Figures with the elevation profile on its own line below, using the row's full width.
 ///
 /// No `ViewThatFits` here: inside a watchOS list row it measured the row over and over until
 /// the watchdog killed the app at launch (0x8BADF00D, scene-update).
@@ -234,14 +233,13 @@ struct StatsWithProfile<Stats: View>: View {
     @ViewBuilder let stats: Stats
 
     var body: some View {
-        HStack(spacing: 5) {
+        VStack(alignment: .leading, spacing: 4) {
             stats
-                .fixedSize()
-                .layoutPriority(1)
+                .lineLimit(1)
             if let profile {
                 ElevationSparkline(elevations: profile, color: color)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 12)
+                    .frame(height: 18)
             }
         }
     }

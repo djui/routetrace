@@ -42,6 +42,12 @@ struct RouteDetailView: View {
                         }
                     }
 
+                    if let profile = routeStore.rowPreview(for: route).detailedElevationProfile {
+                        ElevationSparkline(elevations: isReversed ? profile.reversed() : profile)
+                            .frame(height: 48)
+                            .accessibilityLabel("Elevation profile")
+                    }
+
                     Label(offlineLabel, systemImage: route.offlineStatus == .missing ? "wifi" : "map.fill")
                         .font(.caption)
                         .foregroundStyle(route.offlineStatus == .missing ? Color.secondary : Color.blue)

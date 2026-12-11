@@ -7,11 +7,15 @@ struct WatchRouteRowPreview: Sendable {
     let coordinates: [GeoCoordinate]
     let isLoop: Bool
     let elevationProfile: [Double]?
+    /// A finer profile for the route's own page, where it is drawn larger.
+    let detailedElevationProfile: [Double]?
 
     nonisolated init(_ route: RoutePackage) {
         coordinates = ProfileDownsampler.downsample(route.route.map(\.coordinate), maxCount: 120)
         isLoop = ListPreview.isLoop(coordinates, lengthMeters: route.distanceMeters)
-        elevationProfile = ListPreview.elevationProfile(route.route.map(\.elevationMeters))
+        let elevations = route.route.map(\.elevationMeters)
+        elevationProfile = ListPreview.elevationProfile(elevations)
+        detailedElevationProfile = ListPreview.elevationProfile(elevations, maxCount: 140)
     }
 }
 
