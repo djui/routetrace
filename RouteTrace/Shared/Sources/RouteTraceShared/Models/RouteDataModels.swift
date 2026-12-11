@@ -111,8 +111,13 @@ public final class RouteEntity {
     }
 
     public func decodedPackage() throws -> RoutePackage? {
-        guard !routePackageData.isEmpty else { return nil }
-        return try RouteTracePayloadCoding.decode(RoutePackage.self, from: routePackageData)
+        try Self.decodePackage(from: routePackageData)
+    }
+
+    /// Decodes a stored route payload; usable off the main thread, unlike the model itself.
+    public static func decodePackage(from data: Data) throws -> RoutePackage? {
+        guard !data.isEmpty else { return nil }
+        return try RouteTracePayloadCoding.decode(RoutePackage.self, from: data)
     }
 
     public static func from(_ package: RoutePackage) -> RouteEntity {

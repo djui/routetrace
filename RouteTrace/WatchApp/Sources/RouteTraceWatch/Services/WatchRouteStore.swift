@@ -122,8 +122,13 @@ final class WatchRouteStore {
 
     @discardableResult
     func installRoutePackage(from archiveURL: URL) async throws -> RoutePackage {
-        let routeDirectory = try RoutePackaging.installArchive(at: archiveURL, to: routesRootURL)
-        let package = try RoutePackaging.loadRoutePackage(from: routeDirectory)
+        // Unpacking writes the whole offline map (thousands of tiles); on the main thread that
+        // froze the watch until the watchdog killed it.
+        let routesRoot = routesRootURL
+        let package = try await Task.detached(priority: .userInitiated) {
+            let routeDirectory = try RoutePackaging.installArchive(at: archiveURL, to: routesRoot)
+            return try RoutePackaging.loadRoutePackage(from: routeDirectory)
+        }.value
         // Explicitly sent from the iPhone: wanted again even if deleted here before.
         forgetDeletion(of: package.id)
         await reload()
@@ -133,7 +138,10 @@ final class WatchRouteStore {
 
     func deleteRoute(id: UUID, origin: DeletionOrigin = .watch) async throws {
         if let directory = directory(for: id) ?? existingDirectory(for: id) {
-            try fileManager.removeItem(at: directory)
+            // Removing an offline map deletes thousands of files; keep it off the main thread.
+            try await Task.detached(priority: .userInitiated) {
+                try FileManager.default.removeItem(at: directory)
+            }.value
         }
         if lastSelectedRouteID == id {
             lastSelectedRouteID = nil
@@ -151,7 +159,9 @@ final class WatchRouteStore {
 
     func deleteOfflinePack(id: UUID) async throws {
         guard let directory = directory(for: id) else { return }
-        _ = try RoutePackaging.deleteOfflinePack(from: directory)
+        _ = try await Task.detached(priority: .userInitiated) {
+            try RoutePackaging.deleteOfflinePack(from: directory)
+        }.value
         await reload()
     }
 
