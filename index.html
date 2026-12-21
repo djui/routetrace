@@ -198,7 +198,7 @@ footer a{text-decoration:none;color:var(--t2)}footer a:hover{color:var(--t1)}
       </div>
       <div class="stage">
         <div class="watch"><img src="assets/shots/watch-map.webp" width="416" height="496" fetchpriority="high" alt="RouteTrace on Apple Watch: the live map with the route line, your position, 2.5 km covered and 13.5 km to go."></div>
-        <div class="phone"><img src="assets/shots/iphone-detail.webp" width="720" height="1565" alt="The same route on iPhone with its map and elevation chart."></div>
+        <div class="phone"><img src="assets/shots/iphone-route-detail.webp" width="720" height="1565" alt="The Lac Blanc Trail on iPhone with its map, distance, ascent and descent."></div>
       </div>
     </div>
   </section>
@@ -248,7 +248,7 @@ footer a{text-decoration:none;color:var(--t2)}footer a:hover{color:var(--t1)}
           <h2>Know what is left to climb</h2>
           <p>A colour-coded profile shows where you are and how steep it gets. Scrub ahead and the point is traced on the map too.</p>
         </div>
-        <div class="watch"><img src="assets/shots/watch-altitude.webp" width="416" height="496" loading="lazy" alt="Altitude page: 1,397 m now, 607 m to climb."></div>
+        <div class="watch"><img src="assets/shots/watch-altitude.webp" width="422" height="514" loading="lazy" alt="Altitude page: the profile ahead with your position, 31 m left to climb."></div>
       </div>
     </div>
   </section>
@@ -268,9 +268,9 @@ footer a{text-decoration:none;color:var(--t2)}footer a:hover{color:var(--t1)}
         </ul>
       </div>
       <div class="trio">
-        <figure class="phone"><img src="assets/shots/iphone-library.webp" width="720" height="1565" loading="lazy" alt="Route library with shape thumbnails, distance and ascent."></figure>
-        <figure class="phone"><img src="assets/shots/iphone-activity.webp" width="720" height="1565" loading="lazy" alt="A finished trail run with its map, time, pace and heart rate."></figure>
-        <figure class="phone"><img src="assets/shots/iphone-charts.webp" width="720" height="1565" loading="lazy" alt="Elevation and heart-rate charts for an activity."></figure>
+        <figure class="phone"><img src="assets/shots/iphone-draw-route.webp" width="720" height="1565" loading="lazy" alt="Drawing a new route on the map, with undo, loop and clear."></figure>
+        <figure class="phone"><img src="assets/shots/iphone-navigation.webp" width="720" height="1565" loading="lazy" alt="Recording on iPhone: the route on the map with time, distance, pace and remaining distance."></figure>
+        <figure class="phone"><img src="assets/shots/iphone-activity-result.webp" width="720" height="1565" loading="lazy" alt="A finished run with its track coloured by heart rate, time, pace and elevation gain."></figure>
       </div>
     </div>
   </section>
@@ -317,10 +317,12 @@ footer a{text-decoration:none;color:var(--t2)}footer a:hover{color:var(--t1)}
     ["Directions", "The next turn, big and clear", "watch-directions", "Slight right in 3.1 km, 14.8 km remaining."],
     ["Altitude", "The climb ahead, traced on the map", "watch-altitude", "Elevation profile: 1,397 m now, 607 m to climb."],
     ["Metrics", "Time, distance, pace, heart rate", "watch-metrics", "Metrics: 1:32 elapsed, 329 m, 4:10 per km, 134 bpm."],
-    ["Controls", "Pause, Water Lock, finish", "watch-controls", "Controls with pause, lock and finish."],
-    ["Summary", "Save to Apple Health", "watch-summary", "Summary of a night trail run with a save button."],
-    ["Routes", "Synced from iPhone and iCloud", "watch-list", "List of routes with shape, distance and ascent."],
-    ["Preview", "The route on the offline map", "watch-detail", "Route preview of the Lac Blanc Trail with a start button."]
+    ["Controls", "Pause, mark a spot, Water Lock, finish", "watch-controls", "Controls: finish, pause, mark and lock."],
+    ["Summary", "Save to Apple Health", "watch-summary", "Summary of a run with time, distance and a save button."],
+    ["Routes", "Synced from iPhone and iCloud", "watch-routes", "Routes on the Watch with a map, distance, ascent and elevation."],
+    ["Preview", "The route on the offline map", "watch-route-preview", "Preview of the Lac Blanc Trail on the offline map with a start button."],
+    ["Activities", "Your recent activities, from iCloud", "watch-activities", "Recent activities on the Watch."],
+    ["Smart Stack", "The workout, one turn of the Crown away", "watch-smart-stack", "RouteTrace workout in the Smart Stack with time and a pause button."]
   ];
   const picker = document.getElementById("picker");
   const view = document.getElementById("view");
